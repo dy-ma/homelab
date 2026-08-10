@@ -38,6 +38,12 @@ link_dotfile dotfiles/config/nvim .config/nvim
 link_dotfile scripts/homelab-memory-status.sh .local/bin/homelab-memory-status
 link_dotfile scripts/homelab-status.sh .local/bin/homelab-status
 
+# Hermes rejects scripts that are symlinks escaping ~/.hermes/scripts, so this
+# tracked watchdog must be installed as a real file rather than linked.
+install -d -m 0700 "$HOME/.hermes/scripts"
+install -m 0755 "$repo_root/scripts/homelab-health-alert.sh" \
+  "$HOME/.hermes/scripts/homelab-health-alert.sh"
+
 git_alias_config="$repo_root/dotfiles/gitconfig"
 if command -v git >/dev/null 2>&1 && ! git config --global --get-all include.path | grep -Fqx "$git_alias_config"; then
   git config --global --add include.path "$git_alias_config"

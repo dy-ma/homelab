@@ -61,6 +61,10 @@ Last updated: 2026-08-09
 
 - `scripts/homelab-status.sh` provides the quick cross-service status summary
   for Hermes and humans; `--json` provides stable machine-readable output.
+- Hermes runs the tracked `homelab-health-alert.sh` watchdog every three hours
+  without an LLM. Healthy runs are silent; warnings go to Discord `#service`.
+  A forced healthy execution completed successfully and emitted no alert on
+  2026-08-09.
 - Run `scripts/media-status.sh doctor` before querying raw application APIs.
   See `docs/runbooks/media-stack.md` for operations and safety boundaries.
 - Never print raw download URLs or unprojected API/log responses: they can
@@ -74,7 +78,10 @@ Last updated: 2026-08-09
   season-pack import if it does not complete. The latest diagnostic showed
   eight Sonarr queue records and zero imported episode files.
 - Define and test backup/recovery for private application state.
-- Connect read-only diagnostics to alert routing. Automated remediation remains
-  out of scope until explicit safe boundaries are defined.
+- Automated remediation remains out of scope until explicit safe boundaries
+  are defined; current monitoring is notification-only.
+- Repair Hermes gateway launchd ownership: its cron ticker is healthy in a
+  detached gateway process, but `hermes gateway status` reports that the
+  installed LaunchAgent is not loaded.
 - Configure Hermes to use local SearXNG and choose an extraction backend.
 - Record remaining host, network, storage, and UPS inventory.
