@@ -1,3 +1,7 @@
+# Set Editor to neovim
+export EDITOR="nvim"
+export VISUAL="nvim"
+
 # When connected remotely, print GitHub CLI browser URLs instead of opening
 # them in the remote Mac's graphical session.
 if [[ -n "$SSH_CONNECTION" ]]; then
@@ -61,3 +65,6 @@ if [[ -t 1 && "$TERM" != dumb && -z "$HOMELAB_FETCH_SHOWN" ]] && command -v fast
   export HOMELAB_FETCH_SHOWN=1
   fastfetch
 fi
+
+# Shorten handbrake invocation
+alias handbrake='HandBrakeCLI'

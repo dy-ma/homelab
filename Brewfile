@@ -11,3 +11,6 @@ brew "zsh-syntax-highlighting"
 
 cask "orbstack"
 brew "tree"
+brew "glow"
+brew "opus"
+brew "handbrake"
