@@ -1,0 +1,40 @@
+host: dylmini
+volume:
+  name: Media01
+  uuid: F8398D04-954E-448D-BE34-12B6AB4759B8
+  host_data_root: /Volumes/Media01/data
+  container_data_root: /data/disk1
+state_root: /Users/dyma/Library/Application Support/Homelab/media
+compose_file: /Users/dyma/homelab/services/media/compose.yaml
+services:
+  jellyfin:
+    kind: native
+    local_url: http://127.0.0.1:8096
+    tailnet_url: https://jellyfin.pleco-artichoke.ts.net
+  seerr:
+    container: media-seerr
+    local_url: http://127.0.0.1:5055
+    tailnet_url: https://seer.pleco-artichoke.ts.net
+  sonarr:
+    container: media-sonarr
+    local_url: http://127.0.0.1:8989
+    tailnet_url: https://sonarr.pleco-artichoke.ts.net
+  radarr:
+    container: media-radarr
+    local_url: http://127.0.0.1:7878
+    tailnet_url: https://radarr.pleco-artichoke.ts.net
+  prowlarr:
+    container: media-prowlarr
+    local_url: http://127.0.0.1:9696
+    tailnet_url: https://prowlarr.pleco-artichoke.ts.net
+  sabnzbd:
+    container: media-sabnzbd
+    local_url: http://127.0.0.1:8081
+    tailnet_url: https://sab.pleco-artichoke.ts.net
+  qbittorrent:
+    container: media-qbittorrent
+    network_container: media-torrent-vpn
+    tailnet_url: http://100.77.147.115:8080
+    tailnet_device: dylmini-qbit
+    tailnet_tag: tag:torrent
+    mullvad_exit_node: us-sjc-wg-507

@@ -1,45 +1,78 @@
 # Current State
 
-Last updated: 2026-08-04
+Last updated: 2026-08-09
 
-## Host
+## Host and access
 
-- Apple Mac mini (M4)
-- Intended role: homelab control plane, native media server, and remote-dev host
-- Remote access: Tailscale SSH, remote desktop, and JetKVM fallback
-- Deployment status: initial repository created; services not yet configured
-
-## Services
-
-No services are managed by this repository yet.
-
-## Developer environment
-
-- Portable Zsh and Starship configuration is tracked under `dotfiles/`.
-- Homebrew shell dependencies are declared in `Brewfile`.
-- `scripts/bootstrap-mac.sh` installs dependencies and creates home-directory
-  links while preserving conflicting files as timestamped backups.
-- Fastfetch displays a once-per-session host dashboard. Its `Alerts` row is
-  backed by `scripts/homelab-status.sh`; alert checks are not yet configured.
-- The dashboard separates allocated memory from a pressure-oriented health row
-  containing available capacity and swap usage.
-- Neovim uses a tracked Gruvbox Dark configuration with Lazy, Telescope,
-  WhichKey, Lualine, and Gitsigns.
+- Apple M4 Mac mini `dylmini`, used as the homelab control plane, native media
+  server, and remote-development host.
+- Remote administration is through Tailscale SSH/desktop with JetKVM fallback.
+- Media service upstreams bind to `127.0.0.1` and are published tailnet-only
+  through Tailscale Services. qBittorrent is the exception: its sidecar binds
+  port 8080 directly to the host Tailscale IP. Canonical URLs are recorded in
+  `inventory/media-services.yaml`.
 
 ## Storage
 
-External NVMe enclosure and final media-storage layout are not yet installed.
+- External 2 TB Crucial CT2000P510SSD8 in an ASMedia 246x USB4 enclosure.
+- Unencrypted APFS volume `Media01`, mounted at `/Volumes/Media01`, volume UUID
+  `F8398D04-954E-448D-BE34-12B6AB4759B8`; SMART status Verified.
+- One tree at `/Volumes/Media01/data` is mounted into relevant containers as
+  `/data/disk1`. Host-native and in-container hard-link tests passed.
+- Media roots are `media/movies`, `media/tv`, and `media/anime`; Usenet and
+  torrent clients have separate complete/incomplete trees below `downloads`.
 
-## Known decisions
+## Media stack
 
-- Keep Jellyfin native on macOS to use VideoToolbox.
-- Consider running Servarr components in OrbStack with Docker Compose.
-- Keep routine agent reports in this repository so administration agents can
-  hand current context to Codex without repeating discovery.
+- Native Jellyfin 10.11.11 runs from `/Applications/Jellyfin.app` with Apple
+  VideoToolbox. Its three libraries map directly to the Media01 media roots.
+- Jellyfin requires **Privacy & Security → Files & Folders → Jellyfin →
+  Removable Volumes**. Without this permission, scans report empty libraries.
+- OrbStack Compose under `services/media/` runs Sonarr, Radarr, Prowlarr,
+  SABnzbd, Seerr, FlareSolverr, qBittorrent, and its Tailscale/Mullvad sidecar.
+  All containers were running and defined health checks passed on 2026-08-07.
+- Private state persists under
+  `/Users/dyma/Library/Application Support/Homelab/media`. Credentials and API
+  keys remain there and are not stored in Git.
+- Sonarr uses TV and Anime roots; Radarr uses Movies. Both use SABnzbd and
+  qBittorrent with separate categories and shared `/data/disk1` paths.
+- Prowlarr synchronizes seven enabled indexers: one Usenet indexer and six
+  torrent indexers. FlareSolverr is available for tagged indexers.
+- SABnzbd uses Frugal's west-coast main server at priority 0 and bonus server at
+  priority 1. qBittorrent shares the authenticated, tag-owned `dylmini-qbit`
+  sidecar network namespace and the current San Jose Mullvad exit node
+  `us-sjc-wg-001` (`100.77.97.67`). The sidecar Compose arguments explicitly
+  preserve disabled Tailscale DNS, exit-node LAN access, and the selected exit
+  node across restarts.
+- SABnzbd's custom local ranges include the OrbStack subnet plus Tailscale's
+  IPv4 and IPv6 ranges (`100.64.0.0/10` and `fd7a:115c:a1e0::/48`). This avoids
+  rejecting Tailscale Serve requests whose `X-Forwarded-For` address is IPv6.
+- Seerr is connected to Jellyfin, Sonarr, and Radarr with separate TV, anime,
+  and movie roots. Normal policy is manageable 1080p, Usenet preferred, and
+  torrents as the VPN-gated fallback.
+- End-to-end movie requests through Seerr → Radarr → SABnzbd → import →
+  Jellyfin scan/playback were verified with Star Wars and The Empire Strikes
+  Back.
+- Post-outage recovery was verified on 2026-08-09: Jellyfin and the media
+  containers were restored, the torrent sidecar was healthy and connected to
+  Mullvad, qBittorrent responded, and torrent egress differed from host egress.
+
+## Operations
+
+- Run `scripts/media-status.sh doctor` before querying raw application APIs.
+  See `docs/runbooks/media-stack.md` for operations and safety boundaries.
+- Never print raw download URLs or unprojected API/log responses: they can
+  contain API keys or provider credentials.
+- A private SearXNG stack for Hermes runs at `http://127.0.0.1:8888`; its JSON
+  search endpoint was verified with live results on 2026-08-06.
 
 ## Open items
 
-- Record host, network, storage, and UPS inventory.
-- Choose service topology and filesystem paths.
-- Define backup and recovery policy before importing configuration.
-- Define health checks, logging, alert routing, and safe remediation boundaries.
+- Investigate the pending *Star Wars: Visions Presents - The Ninth Jedi*
+  season-pack import if it does not complete. The latest diagnostic showed
+  eight Sonarr queue records and zero imported episode files.
+- Define and test backup/recovery for private application state.
+- Connect read-only diagnostics to alert routing. Automated remediation remains
+  out of scope until explicit safe boundaries are defined.
+- Configure Hermes to use local SearXNG and choose an extraction backend.
+- Record remaining host, network, storage, and UPS inventory.

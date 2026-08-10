@@ -1,0 +1,168 @@
+name: homelab-media
+
+x-linuxserver-environment: &linuxserver-environment
+  PUID: ${PUID:-501}
+  PGID: ${PGID:-20}
+  TZ: ${TZ:-America/Los_Angeles}
+  UMASK: ${UMASK:-002}
+
+x-servarr-common: &servarr-common
+  restart: unless-stopped
+  environment: *linuxserver-environment
+  networks:
+    - media
+
+services:
+  sonarr:
+    <<: *servarr-common
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: media-sonarr
+    ports:
+      - "127.0.0.1:8989:8989"
+    volumes:
+      - ${MEDIA_STATE_ROOT:-/Users/dyma/Library/Application Support/Homelab/media}/sonarr:/config
+      - ${MEDIA_DATA_ROOT:-/Volumes/Media01/data}:/data/disk1
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8989/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  radarr:
+    <<: *servarr-common
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: media-radarr
+    ports:
+      - "127.0.0.1:7878:7878"
+    volumes:
+      - ${MEDIA_STATE_ROOT:-/Users/dyma/Library/Application Support/Homelab/media}/radarr:/config
+      - ${MEDIA_DATA_ROOT:-/Volumes/Media01/data}:/data/disk1
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:7878/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  prowlarr:
+    <<: *servarr-common
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: media-prowlarr
+    ports:
+      - "127.0.0.1:9696:9696"
+    volumes:
+      - ${MEDIA_STATE_ROOT:-/Users/dyma/Library/Application Support/Homelab/media}/prowlarr:/config
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:9696/ping >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: media-flaresolverr
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+      LOG_LEVEL: info
+    networks:
+      - media
+    expose:
+      - "8191"
+
+  sabnzbd:
+    image: lscr.io/linuxserver/sabnzbd:latest
+    container_name: media-sabnzbd
+    restart: unless-stopped
+    environment: *linuxserver-environment
+    networks:
+      - media
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ${MEDIA_STATE_ROOT:-/Users/dyma/Library/Application Support/Homelab/media}/sabnzbd:/config
+      - ${MEDIA_DATA_ROOT:-/Volumes/Media01/data}:/data/disk1
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8080/ >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: media-seerr
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+      LOG_LEVEL: info
+    networks:
+      - media
+    ports:
+      # Seerr is exposed remotely through Tailscale Serve; keep its upstream
+      # reachable only from the host so the Serve proxy can connect reliably.
+      - "127.0.0.1:5055:5055"
+    volumes:
+      - ${MEDIA_STATE_ROOT:-/Users/dyma/Library/Application Support/Homelab/media}/seerr:/app/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://127.0.0.1:5055/api/v1/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  torrent-vpn:
+    image: tailscale/tailscale:latest
+    container_name: media-torrent-vpn
+    profiles: ["torrent"]
+    hostname: dylmini-qbit
+    restart: unless-stopped
+    environment:
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_EXTRA_ARGS: >-
+        --advertise-tags=tag:torrent
+        --accept-dns=false
+        --exit-node=${MULLVAD_EXIT_NODE:?Set MULLVAD_EXIT_NODE in .env}
+        --exit-node-allow-lan-access
+    networks:
+      - media
+    ports:
+      - "${MEDIA_BIND_ADDRESS:-127.0.0.1}:8080:8080"
+    volumes:
+      - ${MEDIA_STATE_ROOT:-/Users/dyma/Library/Application Support/Homelab/media}/tailscale-qbit:/var/lib/tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    healthcheck:
+      test: ["CMD-SHELL", "tailscale status --json | grep -q '\"ExitNodeStatus\"' && tailscale status --json | grep -q '\"Online\": true'"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: media-qbittorrent
+    profiles: ["torrent"]
+    restart: unless-stopped
+    network_mode: service:torrent-vpn
+    depends_on:
+      torrent-vpn:
+        condition: service_healthy
+        restart: true
+    environment:
+      <<: *linuxserver-environment
+      WEBUI_PORT: 8080
+      TORRENTING_PORT: 6881
+    volumes:
+      - ${MEDIA_STATE_ROOT:-/Users/dyma/Library/Application Support/Homelab/media}/qbittorrent:/config
+      - ${MEDIA_DATA_ROOT:-/Volumes/Media01/data}:/data/disk1
+
+networks:
+  media:
+    name: homelab-media

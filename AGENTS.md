@@ -13,4 +13,6 @@ Treat this repository as the homelab's operational source of truth.
   ignored by Git unless intentionally promoted into documentation.
 - Destructive storage, media-library, networking, or access-control actions
   require explicit user approval.
-
+- For media-stack work, read `docs/runbooks/media-stack.md` and run
+  `scripts/media-status.sh` before querying raw application APIs. Never print
+  raw download URLs or API responses that may contain credentials.
