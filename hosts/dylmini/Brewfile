@@ -2,3 +2,6 @@
 #
 # Keep portable terminal and development tools in ../../Brewfile. Add native
 # server software here when its installation method and lifecycle are settled.
+
+brew "tailscale"
+cask "jellyfin"
