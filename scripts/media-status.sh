@@ -188,14 +188,15 @@ trace_title() {
 }
 
 json_summary() {
-  local disk=false jelly=false seerr=false sonarr=false radarr=false prowlarr=false sab=false qbit=false
-  [ -d "$DATA_ROOT" ] && disk=true
-  [ "$(http_status http://127.0.0.1:8096/health)" != 000 ] && jelly=true
-  [ "$(http_status http://127.0.0.1:5055/api/v1/status)" != 000 ] && seerr=true
-  [ "$(http_status http://127.0.0.1:8989/ping)" != 000 ] && sonarr=true
-  [ "$(http_status http://127.0.0.1:7878/ping)" != 000 ] && radarr=true
-  [ "$(http_status http://127.0.0.1:9696/ping)" != 000 ] && prowlarr=true
-  [ "$(http_status http://127.0.0.1:8081/)" != 000 ] && sab=true
+  local disk=false jelly=false seerr=false sonarr=false radarr=false prowlarr=false sab=false qbit=false actual_uuid
+  actual_uuid="$(diskutil info /Volumes/Media01 2>/dev/null | awk -F: '/Volume UUID/ {gsub(/^[ \t]+/, "", $2); print $2; exit}')"
+  mount | grep -Fq " on /Volumes/Media01 " && [ "$actual_uuid" = "$VOLUME_UUID" ] && disk=true
+  case "$(http_status http://127.0.0.1:8096/health)" in 2*|3*|401|403) jelly=true;; esac
+  case "$(http_status http://127.0.0.1:5055/api/v1/status)" in 2*|3*|401|403) seerr=true;; esac
+  case "$(http_status http://127.0.0.1:8989/ping)" in 2*|3*|401|403) sonarr=true;; esac
+  case "$(http_status http://127.0.0.1:7878/ping)" in 2*|3*|401|403) radarr=true;; esac
+  case "$(http_status http://127.0.0.1:9696/ping)" in 2*|3*|401|403) prowlarr=true;; esac
+  case "$(http_status http://127.0.0.1:8081/)" in 2*|3*|401|403) sab=true;; esac
   have docker && docker exec media-qbittorrent curl -fsS --max-time "$TIMEOUT" http://127.0.0.1:8080/ >/dev/null 2>&1 && qbit=true
   jq -n --argjson storage "$disk" --argjson jellyfin "$jelly" --argjson seerr "$seerr" --argjson sonarr "$sonarr" --argjson radarr "$radarr" --argjson prowlarr "$prowlarr" --argjson sabnzbd "$sab" --argjson qbittorrent "$qbit" \
     '{storage:{mounted:$storage},services:{jellyfin:$jellyfin,seerr:$seerr,sonarr:$sonarr,radarr:$radarr,prowlarr:$prowlarr,sabnzbd:$sabnzbd,qbittorrent:$qbittorrent}}'

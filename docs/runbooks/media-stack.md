@@ -16,6 +16,8 @@ can contain download URLs with embedded credentials.
 ## Common commands
 
 ```sh
+./scripts/homelab-status.sh
+./scripts/homelab-status.sh --json
 ./scripts/media-status.sh health
 ./scripts/media-status.sh queues
 ./scripts/media-status.sh storage
@@ -24,6 +26,11 @@ can contain download URLs with embedded credentials.
 ./scripts/media-status.sh trace "The Empire Strikes Back"
 ./scripts/media-status.sh --json
 ```
+
+`homelab-status.sh` is the preferred shallow first check for Hermes and routine
+monitoring. It covers all currently managed services and prints no secrets.
+Escalate to the media-specific commands only when that summary reports a media
+warning or a user asks for deeper detail.
 
 Exit status is zero when no warning was found, one when a check produced a
 warning, and two for invalid command usage. `--json` is intentionally a small,

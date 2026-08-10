@@ -59,6 +59,8 @@ Last updated: 2026-08-09
 
 ## Operations
 
+- `scripts/homelab-status.sh` provides the quick cross-service status summary
+  for Hermes and humans; `--json` provides stable machine-readable output.
 - Run `scripts/media-status.sh doctor` before querying raw application APIs.
   See `docs/runbooks/media-stack.md` for operations and safety boundaries.
 - Never print raw download URLs or unprojected API/log responses: they can
