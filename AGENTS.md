@@ -18,3 +18,6 @@ Treat this repository as the homelab's operational source of truth.
 - For media-stack work, read `docs/runbooks/media-stack.md` and run
   `scripts/media-status.sh` before querying raw application APIs. Never print
   raw download URLs or API responses that may contain credentials.
+- For movie requests, use `media-request search/show` to identify the exact
+  title, year, director, and TMDB ID. Obtain user confirmation before running
+  `media-request submit`; never improvise a direct Seerr/Radarr API write.

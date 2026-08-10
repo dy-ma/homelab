@@ -61,10 +61,19 @@ Last updated: 2026-08-09
 
 - `scripts/homelab-status.sh` provides the quick cross-service status summary
   for Hermes and humans; `--json` provides stable machine-readable output.
+- `media-request` is the guarded Seerr movie-request client. Search/show are
+  read-only; submit requires an exact canonical `Title (Year)` confirmation
+  after presenting year, director, and TMDB ID to the user.
 - Hermes runs the tracked `homelab-health-alert.sh` watchdog every three hours
   without an LLM. Healthy runs are silent; warnings go to Discord `#service`.
   A forced healthy execution completed successfully and emitted no alert on
-  2026-08-09.
+  2026-08-09. The watchdog also projects Sonarr/Radarr health warnings and
+  queue/import failures while ignoring normal active downloads.
+- Hermes gateway PID 1751 is supervised by the `gui/501/ai.hermes.gateway`
+  LaunchAgent with `RunAtLoad` and `KeepAlive`. From an SSH shell,
+  `hermes gateway status` incorrectly reports it as detached because that
+  command uses legacy `launchctl list` domain lookup; `launchctl print
+  gui/501/ai.hermes.gateway` is the authoritative check.
 - Run `scripts/media-status.sh doctor` before querying raw application APIs.
   See `docs/runbooks/media-stack.md` for operations and safety boundaries.
 - Never print raw download URLs or unprojected API/log responses: they can
@@ -80,8 +89,5 @@ Last updated: 2026-08-09
 - Define and test backup/recovery for private application state.
 - Automated remediation remains out of scope until explicit safe boundaries
   are defined; current monitoring is notification-only.
-- Repair Hermes gateway launchd ownership: its cron ticker is healthy in a
-  detached gateway process, but `hermes gateway status` reports that the
-  installed LaunchAgent is not loaded.
 - Configure Hermes to use local SearXNG and choose an extraction backend.
 - Record remaining host, network, storage, and UPS inventory.

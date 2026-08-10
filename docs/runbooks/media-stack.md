@@ -19,6 +19,7 @@ can contain download URLs with embedded credentials.
 ./scripts/homelab-status.sh
 ./scripts/homelab-status.sh --json
 ./scripts/media-status.sh health
+./scripts/media-status.sh issues
 ./scripts/media-status.sh queues
 ./scripts/media-status.sh storage
 ./scripts/media-status.sh network
@@ -31,6 +32,11 @@ can contain download URLs with embedded credentials.
 monitoring. It covers all currently managed services and prints no secrets.
 Escalate to the media-specific commands only when that summary reports a media
 warning or a user asks for deeper detail.
+
+The token-free Hermes watchdog also runs `media-status.sh issues`. This reports
+only Sonarr/Radarr health warnings and queue/import failures; normal active
+downloads remain silent. It is notification-only and does not retry, import,
+cancel, or delete anything.
 
 Exit status is zero when no warning was found, one when a check produced a
 warning, and two for invalid command usage. `--json` is intentionally a small,
@@ -54,6 +60,20 @@ Seerr sends a request to Sonarr or Radarr. The Arr application selects a
 Prowlarr-supplied release, normally preferring Usenet, and sends it to SABnzbd
 or qBittorrent. The Arr application imports it into the appropriate media root;
 Jellyfin scans that native macOS path.
+
+For an agent-assisted movie request, use the guarded Seerr client:
+
+```sh
+media-request search "Dune"
+media-request show 438631
+media-request submit 438631 --confirm "Dune (2021)"
+```
+
+Search and show are read-only. Before `submit`, repeat the selected title, year,
+director, and TMDB ID to the user and obtain confirmation. The script requires
+the exact canonical `Title (Year)` string and refuses duplicate active requests
+or movies already available. It reads Seerr's API key from private state and
+prints only projected fields.
 
 Use `trace TITLE` first when a request appears stuck. Then inspect the relevant
 Arr history and download-client queue. A completed SAB job with no Arr import

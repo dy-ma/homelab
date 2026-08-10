@@ -13,7 +13,7 @@ JSON=0
 WARNINGS=0
 
 usage() {
-  printf '%s\n' "Usage: $0 [--json] [health|queues|storage|network|indexers|doctor|trace TITLE]"
+  printf '%s\n' "Usage: $0 [--json] [health|issues|queues|storage|network|indexers|doctor|trace TITLE]"
 }
 
 warn() { WARNINGS=$((WARNINGS + 1)); printf 'WARN  %s\n' "$*"; }
@@ -119,6 +119,49 @@ queues() {
   else warn "SABnzbd API key unavailable"; fi
 }
 
+arr_issues() {
+  local app="$1" port="$2" health_json queue_json health_count queue_count
+  health_json="$(api_get "$app" "$port" health 2>/dev/null || true)"
+  queue_json="$(api_get "$app" "$port" 'queue?page=1&pageSize=100&includeUnknownMovieItems=true&includeSeries=true' 2>/dev/null || true)"
+  if [ -z "$health_json" ] || [ -z "$queue_json" ]; then
+    warn "$app issue check unavailable"
+    return
+  fi
+
+  health_count="$(printf '%s' "$health_json" | jq 'length' 2>/dev/null || printf 0)"
+  queue_count="$(printf '%s' "$queue_json" | jq '[.records[]? | select(
+    ((.trackedDownloadStatus // "") | ascii_downcase) == "warning" or
+    ((.trackedDownloadStatus // "") | ascii_downcase) == "error" or
+    (.errorMessage // "") != ""
+  )] | length' 2>/dev/null || printf 0)"
+
+  if [ "$health_count" = 0 ] && [ "$queue_count" = 0 ]; then
+    ok "$app: no health or queue/import issues"
+    return
+  fi
+
+  [ "$health_count" = 0 ] || {
+    warn "$app: $health_count health warning(s)"
+    printf '%s' "$health_json" | jq -r '.[]? | "INFO  \(.source // "application"): \(.message // .type // "health warning")"' |
+      sed -E 's#https?://[^[:space:]]+#URL_REDACTED#g; s/(apikey|token|key|password)=[^&[:space:]]+/\1=[REDACTED]/Ig'
+  }
+  [ "$queue_count" = 0 ] || {
+    warn "$app: $queue_count queue/import issue(s)"
+    printf '%s' "$queue_json" | jq -r '.records[]? | select(
+      ((.trackedDownloadStatus // "") | ascii_downcase) == "warning" or
+      ((.trackedDownloadStatus // "") | ascii_downcase) == "error" or
+      (.errorMessage // "") != ""
+    ) | "INFO  \(.title // .series.title // "unknown") — \(.status // "unknown")/\(.trackedDownloadStatus // "unknown")\(if (.errorMessage // "") != "" then " — " + .errorMessage else "" end)"' |
+      sed -E 's#https?://[^[:space:]]+#URL_REDACTED#g; s/(apikey|token|key|password)=[^&[:space:]]+/\1=[REDACTED]/Ig'
+  }
+}
+
+issues() {
+  arr_issues sonarr 8989
+  arr_issues radarr 7878
+  [ "$WARNINGS" -eq 0 ] && ok "no media health or queue/import issues found" || info "found $WARNINGS media issue warning(s)"
+}
+
 indexers() {
   local data
   data="$(api_get prowlarr 9696 indexer 2>/dev/null || true)"
@@ -206,7 +249,7 @@ json_summary() {
 command="${1:-health}"
 [ "$JSON" -eq 1 ] && { json_summary; exit 0; }
 case "$command" in
-  health) health;; queues) queues;; storage) storage;; network) network;; indexers) indexers;; doctor) doctor;;
+  health) health;; issues) issues;; queues) queues;; storage) storage;; network) network;; indexers) indexers;; doctor) doctor;;
   trace) shift; trace_title "$*";;
   -h|--help|help) usage;;
   *) usage; exit 2;;

@@ -12,12 +12,18 @@ fi
 output="$($status_command 2>&1)"
 status=$?
 
-if [ "$status" -eq 0 ]; then
+media_issues_command="/Users/dyma/homelab/scripts/media-status.sh"
+media_output="$($media_issues_command issues 2>&1)"
+media_status=$?
+
+if [ "$status" -eq 0 ] && [ "$media_status" -eq 0 ]; then
   exit 0
 fi
 
-printf '⚠️ Homelab health warning on dylmini (%s)\n\n%s\n' \
-  "$(date '+%Y-%m-%d %H:%M %Z')" "$output"
+printf '⚠️ Homelab health warning on dylmini (%s)\n' \
+  "$(date '+%Y-%m-%d %H:%M %Z')"
+[ "$status" -eq 0 ] || printf '\nService status:\n%s\n' "$output"
+[ "$media_status" -eq 0 ] || printf '\nMedia issues:\n%s\n' "$media_output"
 
 # Return success after producing the alert so Hermes treats delivery as the
 # result instead of replacing it with a generic job-failure notification.

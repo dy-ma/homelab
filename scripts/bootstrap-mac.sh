@@ -37,6 +37,7 @@ link_dotfile dotfiles/config/fastfetch .config/fastfetch
 link_dotfile dotfiles/config/nvim .config/nvim
 link_dotfile scripts/homelab-memory-status.sh .local/bin/homelab-memory-status
 link_dotfile scripts/homelab-status.sh .local/bin/homelab-status
+link_dotfile scripts/media-request.sh .local/bin/media-request
 
 # Hermes rejects scripts that are symlinks escaping ~/.hermes/scripts, so this
 # tracked watchdog must be installed as a real file rather than linked.
