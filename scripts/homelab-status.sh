@@ -50,17 +50,14 @@ searxng="$(http_ok http://127.0.0.1:8888/)"
 flaresolverr=false
 qbittorrent=false
 torrent_vpn=false
+torrenting_disabled=true
 if [ "$docker" = true ]; then
   flaresolverr="$(container_ok media-flaresolverr)"
-  docker exec media-qbittorrent curl -fsS --max-time "$TIMEOUT" http://127.0.0.1:8080/ >/dev/null 2>&1 && qbittorrent=true
-  docker exec media-torrent-vpn tailscale status --json 2>/dev/null |
-    jq -e '.ExitNodeStatus.Online == true' >/dev/null 2>&1 && torrent_vpn=true
 fi
 
 all_ok=true
 for value in "$tailscale" "$storage" "$docker" "$jellyfin" "$seerr" "$sonarr" \
-  "$radarr" "$prowlarr" "$sabnzbd" "$flaresolverr" "$qbittorrent" \
-  "$torrent_vpn" "$searxng"; do
+  "$radarr" "$prowlarr" "$sabnzbd" "$flaresolverr" "$searxng"; do
   [ "$value" = true ] || all_ok=false
 done
 
@@ -79,13 +76,15 @@ if [ "${1:-}" = --json ]; then
     --argjson flaresolverr "$flaresolverr" \
     --argjson qbittorrent "$qbittorrent" \
     --argjson torrent_vpn "$torrent_vpn" \
+    --argjson torrenting_disabled "$torrenting_disabled" \
     --argjson searxng "$searxng" \
     '{status:(if $ok then "ok" else "warning" end),
       host:{tailscale:$tailscale,docker:$docker},
       storage:{media01:$storage},
       services:{jellyfin:$jellyfin,seerr:$seerr,sonarr:$sonarr,radarr:$radarr,
         prowlarr:$prowlarr,sabnzbd:$sabnzbd,flaresolverr:$flaresolverr,
-        qbittorrent:$qbittorrent,torrent_vpn:$torrent_vpn,searxng:$searxng}}'
+        qbittorrent:$qbittorrent,torrent_vpn:$torrent_vpn,searxng:$searxng},
+      policy:{usenet_only:true,torrenting_disabled:$torrenting_disabled}}'
 elif [ "$#" -ne 0 ]; then
   usage
   exit 2
@@ -107,8 +106,7 @@ Radarr|$radarr
 Prowlarr|$prowlarr
 SABnzbd|$sabnzbd
 FlareSolverr|$flaresolverr
-qBittorrent|$qbittorrent
-Torrent VPN exit node|$torrent_vpn
+Torrenting disabled|$torrenting_disabled
 SearXNG|$searxng
 EOF
 fi

@@ -52,7 +52,7 @@ check_url() {
 container_rows() {
   if ! have docker; then warn "docker CLI not installed"; return; fi
   local raw
-  raw="$(cd "$COMPOSE_DIR" && docker compose --profile torrent ps --format json 2>/dev/null)" || {
+  raw="$(cd "$COMPOSE_DIR" && docker compose ps --format json 2>/dev/null)" || {
     warn "cannot query Docker/OrbStack (is OrbStack running and accessible?)"; return;
   }
   if [ -z "$raw" ]; then warn "Compose returned no media containers"; return; fi
@@ -73,11 +73,6 @@ health() {
   check_url Radarr http://127.0.0.1:7878/ping
   check_url Prowlarr http://127.0.0.1:9696/ping
   check_url SABnzbd http://127.0.0.1:8081/
-  if have docker && docker exec media-qbittorrent curl -fsS --max-time "$TIMEOUT" http://127.0.0.1:8080/ >/dev/null 2>&1; then
-    ok "qBittorrent responds inside the VPN namespace"
-  else
-    warn "qBittorrent Web UI unavailable inside the VPN namespace"
-  fi
   container_rows
 }
 
@@ -89,7 +84,7 @@ storage() {
   usage="$(df -h "$DATA_ROOT" | awk 'NR==2 {print $3 " used, " $4 " free (" $5 ")"}')"
   info "Media01: $usage"
   local p
-  for p in downloads/usenet/incomplete downloads/usenet/complete downloads/torrents/incomplete downloads/torrents/complete media/movies media/tv media/anime; do
+  for p in downloads/usenet/incomplete downloads/usenet/complete media/movies media/tv media/anime; do
     [ -d "$DATA_ROOT/$p" ] && [ -r "$DATA_ROOT/$p" ] && [ -w "$DATA_ROOT/$p" ] && ok "$p is readable/writable" || warn "$p missing or inaccessible"
   done
 }
@@ -159,6 +154,7 @@ arr_issues() {
 issues() {
   arr_issues sonarr 8989
   arr_issues radarr 7878
+  torrent_policy
   [ "$WARNINGS" -eq 0 ] && ok "no media health or queue/import issues found" || info "found $WARNINGS media issue warning(s)"
 }
 
@@ -173,6 +169,27 @@ indexers() {
   ok "$count enabled Prowlarr indexer(s)"
 }
 
+torrent_policy() {
+  local sonarr_clients radarr_clients sonarr_indexers radarr_indexers prowlarr_indexers total
+  sonarr_clients="$(api_get sonarr 8989 downloadclient 2>/dev/null || true)"
+  radarr_clients="$(api_get radarr 7878 downloadclient 2>/dev/null || true)"
+  sonarr_indexers="$(api_get sonarr 8989 indexer 2>/dev/null || true)"
+  radarr_indexers="$(api_get radarr 7878 indexer 2>/dev/null || true)"
+  prowlarr_indexers="$(api_get prowlarr 9696 indexer 2>/dev/null || true)"
+  if [ -z "$sonarr_clients" ] || [ -z "$radarr_clients" ] ||
+     [ -z "$sonarr_indexers" ] || [ -z "$radarr_indexers" ] ||
+     [ -z "$prowlarr_indexers" ]; then
+    warn "cannot verify Usenet-only download policy"
+    return
+  fi
+  total="$(printf '%s\n%s\n%s\n%s' "$sonarr_clients" "$radarr_clients" "$sonarr_indexers" "$radarr_indexers" |
+    jq -s '[.[][] | select((.protocol // "") == "torrent")] | length')"
+  total="$((total + $(printf '%s' "$prowlarr_indexers" |
+    jq '[.[] | select((.protocol // "") == "torrent" and .enable == true)] | length')))"
+  [ "$total" -eq 0 ] && ok "Usenet-only policy enforced; no active torrent clients or indexers" ||
+    warn "Usenet-only policy violation: $total active torrent client/indexer record(s)"
+}
+
 network() {
   if have tailscale; then
     local ip serve
@@ -181,15 +198,6 @@ network() {
     serve="$(tailscale serve status 2>/dev/null || true)"
     [ -n "$serve" ] && printf '%s\n' "$serve" | sed -E 's/(apikey|token|key|password)=[^&[:space:]]+/\1=[REDACTED]/Ig' | sed 's/^/INFO  /' || warn "Tailscale Serve status unavailable"
   else warn "tailscale CLI not installed"; fi
-  if have docker; then
-    local exit_ip ts_status
-    ts_status="$(docker exec media-torrent-vpn tailscale status --json 2>/dev/null || true)"
-    if [ -n "$ts_status" ]; then
-      printf '%s' "$ts_status" | jq -e '.ExitNodeStatus.Online == true' >/dev/null 2>&1 && ok "torrent sidecar exit node is online" || warn "torrent sidecar exit node is not online"
-      exit_ip="$(docker exec media-qbittorrent curl -fsS --max-time "$TIMEOUT" https://api.ipify.org 2>/dev/null || true)"
-      [ -n "$exit_ip" ] && info "torrent egress public IP: $exit_ip" || warn "could not verify torrent egress IP"
-    else warn "torrent Tailscale sidecar unavailable"; fi
-  fi
 }
 
 doctor() {
@@ -197,6 +205,7 @@ doctor() {
   storage
   queues
   network
+  torrent_policy
   local s r
   s="$(api_get sonarr 8989 downloadclient 2>/dev/null || true)"
   r="$(api_get radarr 7878 downloadclient 2>/dev/null || true)"
@@ -240,9 +249,8 @@ json_summary() {
   case "$(http_status http://127.0.0.1:7878/ping)" in 2*|3*|401|403) radarr=true;; esac
   case "$(http_status http://127.0.0.1:9696/ping)" in 2*|3*|401|403) prowlarr=true;; esac
   case "$(http_status http://127.0.0.1:8081/)" in 2*|3*|401|403) sab=true;; esac
-  have docker && docker exec media-qbittorrent curl -fsS --max-time "$TIMEOUT" http://127.0.0.1:8080/ >/dev/null 2>&1 && qbit=true
   jq -n --argjson storage "$disk" --argjson jellyfin "$jelly" --argjson seerr "$seerr" --argjson sonarr "$sonarr" --argjson radarr "$radarr" --argjson prowlarr "$prowlarr" --argjson sabnzbd "$sab" --argjson qbittorrent "$qbit" \
-    '{storage:{mounted:$storage},services:{jellyfin:$jellyfin,seerr:$seerr,sonarr:$sonarr,radarr:$radarr,prowlarr:$prowlarr,sabnzbd:$sabnzbd,qbittorrent:$qbittorrent}}'
+    '{storage:{mounted:$storage},services:{jellyfin:$jellyfin,seerr:$seerr,sonarr:$sonarr,radarr:$radarr,prowlarr:$prowlarr,sabnzbd:$sabnzbd,qbittorrent:$qbittorrent},policy:{usenet_only:true,torrenting_enabled:false}}'
 }
 
 [ "${1:-}" = "--json" ] && { JSON=1; shift; }

@@ -12,8 +12,6 @@ if ! mount | grep -Fq " on $media_volume "; then
 fi
 
 mkdir -p \
-  "$media_root/downloads/torrents/incomplete" \
-  "$media_root/downloads/torrents/complete" \
   "$media_root/downloads/usenet/incomplete" \
   "$media_root/downloads/usenet/complete" \
   "$media_root/media/movies" \
@@ -23,15 +21,10 @@ mkdir -p \
   "$state_root/radarr" \
   "$state_root/prowlarr" \
   "$state_root/sabnzbd" \
-  "$state_root/seerr" \
-  "$state_root/tailscale-qbit" \
-  "$state_root/qbittorrent"
+  "$state_root/seerr"
 
 chmod 0755 "$media_volume" "$media_root" "$media_root/downloads" "$media_root/media"
 chmod 0775 \
-  "$media_root/downloads/torrents" \
-  "$media_root/downloads/torrents/incomplete" \
-  "$media_root/downloads/torrents/complete" \
   "$media_root/downloads/usenet" \
   "$media_root/downloads/usenet/incomplete" \
   "$media_root/downloads/usenet/complete" \

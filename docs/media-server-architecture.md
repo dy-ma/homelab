@@ -66,8 +66,6 @@ flowchart TB
             radarr["Radarr\nmovie automation"]
             prowlarr["Prowlarr\nindexer management"]
             sab["SABnzbd\nUsenet downloads"]
-            qbit["qBittorrent\ntorrent downloads"]
-            qvpn["Tailscale sidecar\nMullvad exit node + kill switch"]
         end
 
         agent["Health checks, logs, reports, and alerts"]
@@ -90,12 +88,8 @@ flowchart TB
     prowlarr --> radarr
     sonarr --> sab
     radarr --> sab
-    sonarr --> qbit
-    radarr --> qbit
-    qbit --- qvpn
 
     sab --> storage
-    qbit --> storage
     sonarr --> storage
     radarr --> storage
     jellyfin --> storage
@@ -113,9 +107,6 @@ Mac and to every relevant container:
 ```text
 /Volumes/Media01/data/
 ├── downloads/
-│   ├── torrents/
-│   │   ├── incomplete/
-│   │   └── complete/
 │   └── usenet/
 │       ├── incomplete/
 │       └── complete/
@@ -129,7 +120,6 @@ than giving each container unrelated host paths. Sonarr and Radarr then see the
 same paths as the download clients:
 
 ```text
-/data/disk1/downloads/torrents
 /data/disk1/downloads/usenet
 /data/disk1/media/movies
 /data/disk1/media/tv
@@ -175,11 +165,8 @@ disks into a single user-facing Movies, Shows, or Anime library. Tdarr can apply
 the same policy to multiple physical libraries.
 
 Downloads should normally land on the same filesystem as their intended media
-root. Hard links cannot cross APFS volumes; a torrent downloaded on `Media01`
-and imported to `Media02` requires a full copy while the original remains for
-seeding. Disk-specific download categories or root selection can be introduced
-when a second disk is added. Cross-volume copies are less problematic for
-Usenet because completed downloads do not need to remain for seeding.
+root. Hard links cannot cross APFS volumes, so disk-specific download categories
+or root selection can be introduced when a second disk is added.
 
 Content migrations should be initiated through Sonarr or Radarr by changing a
 title's root folder, rather than moving managed files behind those applications.
@@ -192,8 +179,8 @@ root without changing the user-facing Jellyfin libraries.
 1. A user requests a title through Seerr.
 2. Seerr submits it to the appropriate Sonarr or Radarr instance with an
    explicit root folder and quality profile.
-3. Sonarr or Radarr queries indexers through Prowlarr and sends the selected
-   release to qBittorrent or SABnzbd.
+3. Sonarr or Radarr queries the Usenet indexer through Prowlarr and sends the
+   selected release to SABnzbd.
 4. The download client writes into its section of `/data/disk1/downloads`.
 5. Sonarr or Radarr validates, renames, and imports the result into
    `/data/disk1/media/tv`, `/data/disk1/media/anime`, or
@@ -211,15 +198,13 @@ the deployment is considered healthy.
   interfaces should not require public router ports.
 - Jellyfin runs natively so Apple VideoToolbox hardware transcoding is
   available. Display attachment is not required for VideoToolbox.
-- qBittorrent shares the network namespace of a dedicated Tailscale sidecar
-  using a Mullvad exit node. If the VPN path is unavailable, torrent traffic
-  must fail closed. Its Web UI remains reachable from `dylmini` and the Servarr
-  Compose network without exposing qBittorrent publicly.
-- SABnzbd does not require the torrent VPN path. Its provider credentials and
-  application database must persist outside the container image.
+- This host is Usenet-only. Torrent clients and torrent VPN sidecars are not
+  part of the intended architecture.
+- SABnzbd provider credentials and application database must persist outside
+  the container image.
 - A public proxy may be added later for televisions or users that cannot run
   Tailscale. Only Jellyfin and Seerr are candidates; Sonarr, Radarr, Prowlarr,
-  SABnzbd, qBittorrent, SSH, and monitoring administration remain private.
+  SABnzbd, SSH, and monitoring administration remain private.
 - If Pangolin is used, streamed video traverses the VPS, so VPS bandwidth,
   monthly transfer, latency, and operational security must be evaluated first.
 

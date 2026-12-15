@@ -6,6 +6,9 @@ volume:
   container_data_root: /data/disk1
 state_root: /Users/dyma/Library/Application Support/Homelab/media
 compose_file: /Users/dyma/homelab/services/media/compose.yaml
+download_policy:
+  usenet_only: true
+  torrenting_enabled: false
 services:
   jellyfin:
     kind: native
@@ -31,10 +34,3 @@ services:
     container: media-sabnzbd
     local_url: http://127.0.0.1:8081
     tailnet_url: https://sab.pleco-artichoke.ts.net
-  qbittorrent:
-    container: media-qbittorrent
-    network_container: media-torrent-vpn
-    tailnet_url: http://100.77.147.115:8080
-    tailnet_device: dylmini-qbit
-    tailnet_tag: tag:torrent
-    mullvad_exit_node: us-sjc-wg-507

@@ -114,55 +114,6 @@ services:
       retries: 5
       start_period: 60s
 
-  torrent-vpn:
-    image: tailscale/tailscale:latest
-    container_name: media-torrent-vpn
-    profiles: ["torrent"]
-    hostname: dylmini-qbit
-    restart: unless-stopped
-    environment:
-      TS_STATE_DIR: /var/lib/tailscale
-      TS_USERSPACE: "false"
-      TS_EXTRA_ARGS: >-
-        --advertise-tags=tag:torrent
-        --accept-dns=false
-        --exit-node=${MULLVAD_EXIT_NODE:?Set MULLVAD_EXIT_NODE in .env}
-        --exit-node-allow-lan-access
-    networks:
-      - media
-    ports:
-      - "${MEDIA_BIND_ADDRESS:-127.0.0.1}:8080:8080"
-    volumes:
-      - ${MEDIA_STATE_ROOT:-/Users/dyma/Library/Application Support/Homelab/media}/tailscale-qbit:/var/lib/tailscale
-    devices:
-      - /dev/net/tun:/dev/net/tun
-    cap_add:
-      - NET_ADMIN
-    healthcheck:
-      test: ["CMD-SHELL", "tailscale status --json | grep -q '\"ExitNodeStatus\"' && tailscale status --json | grep -q '\"Online\": true'"]
-      interval: 15s
-      timeout: 5s
-      retries: 4
-      start_period: 30s
-
-  qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:latest
-    container_name: media-qbittorrent
-    profiles: ["torrent"]
-    restart: unless-stopped
-    network_mode: service:torrent-vpn
-    depends_on:
-      torrent-vpn:
-        condition: service_healthy
-        restart: true
-    environment:
-      <<: *linuxserver-environment
-      WEBUI_PORT: 8080
-      TORRENTING_PORT: 6881
-    volumes:
-      - ${MEDIA_STATE_ROOT:-/Users/dyma/Library/Application Support/Homelab/media}/qbittorrent:/config
-      - ${MEDIA_DATA_ROOT:-/Volumes/Media01/data}:/data/disk1
-
 networks:
   media:
     name: homelab-media

@@ -22,6 +22,13 @@ Configure Tailscale to start before user login:
 ./hosts/dylmini/scripts/configure-tailscale-system-service.sh
 ```
 
+Configure native Jellyfin to start after login only when the expected Media01
+volume and library paths are available:
+
+```sh
+./hosts/dylmini/scripts/configure-jellyfin-watchdog.sh
+```
+
 Configure the managed Codex Remote Control daemon to start at boot:
 
 ```sh

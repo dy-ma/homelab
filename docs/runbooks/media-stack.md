@@ -50,16 +50,16 @@ stable machine-readable health summary.
 - Container data: `/data/disk1`
 - Inventory: `/Users/dyma/homelab/inventory/media-services.yaml`
 
-Sonarr, Radarr, SABnzbd, and qBittorrent must all use paths below
+Sonarr, Radarr, and SABnzbd must all use paths below
 `/data/disk1`. Do not add remote-path mappings for the current stack. The
 single bind mount preserves atomic moves and hard links.
 
 ## Normal request path
 
 Seerr sends a request to Sonarr or Radarr. The Arr application selects a
-Prowlarr-supplied release, normally preferring Usenet, and sends it to SABnzbd
-or qBittorrent. The Arr application imports it into the appropriate media root;
-Jellyfin scans that native macOS path.
+Prowlarr-supplied Usenet release and sends it to SABnzbd. The Arr application
+imports it into the appropriate media root; Jellyfin scans that native macOS
+path.
 
 For an agent-assisted movie request, use the guarded Seerr client:
 
@@ -86,14 +86,13 @@ Validate Compose before changing runtime state:
 
 ```sh
 cd /Users/dyma/homelab/services/media
-docker compose --profile torrent config --quiet
-docker compose --profile torrent ps
+docker compose config --quiet
+docker compose ps
 ```
 
-Restart only the affected container. Do not restart `media-torrent-vpn` casually:
-qBittorrent shares its network namespace. After any torrent-sidecar change, run
-`./scripts/media-status.sh network` and confirm the exit node is online and the
-reported torrent egress IP is not the host's normal public address.
+Restart only the affected container. qBittorrent and its torrent VPN sidecar are
+retired and are not defined in active Compose. Do not restore either service
+without an explicit user decision and a new fail-closed design review.
 
 ## Jellyfin on macOS
 
@@ -102,6 +101,18 @@ Jellyfin is native, not part of Compose. Its libraries point to:
 - `/Volumes/Media01/data/media/movies`
 - `/Volumes/Media01/data/media/tv`
 - `/Volumes/Media01/data/media/anime`
+
+The user LaunchAgent `com.dyma.jellyfin-watchdog` checks once per minute after
+login. It starts Jellyfin only when `/Volumes/Media01` has UUID
+`F8398D04-954E-448D-BE34-12B6AB4759B8` and all three library directories are
+present. Install or refresh it with:
+
+```sh
+./hosts/dylmini/scripts/configure-jellyfin-watchdog.sh
+```
+
+Unload the agent before intentionally keeping Jellyfin stopped; otherwise the
+watchdog starts it again within a minute.
 
 If files exist but a scan finds nothing, check macOS **System Settings → Privacy
 & Security → Files & Folders → Jellyfin → Removable Volumes**. This permission
@@ -121,10 +132,9 @@ a client job, and deleting media files are distinct actions.
 ## Service access
 
 Administrative upstreams bind to loopback and are published through Tailscale
-Services, except qBittorrent: its sidecar publishes port 8080 directly on the
-host's Tailscale IP. Canonical tailnet URLs are listed in the inventory. Access
-grants and service approvals live in the Tailscale admin policy; changing them
-is an access-control action and requires explicit approval.
+Services. Canonical tailnet URLs are listed in the inventory. Access grants and
+service approvals live in the Tailscale admin policy; changing them is an
+access-control action and requires explicit approval.
 
 ## Secrets and logs
 
@@ -138,8 +148,8 @@ project only required fields and redact query parameters named `apikey`, `key`,
 
 - Default target quality is manageable 1080p; Remux-1080p should not be selected
   for normal requests.
-- Usenet is preferred for speed and operational simplicity; torrents are the
-  fallback and must remain behind the Mullvad sidecar.
+- This host is Usenet-only. Sonarr and Radarr must use SABnzbd only; Prowlarr
+  torrent indexers must remain disabled.
 - Anime may prioritize Japanese audio with English subtitles. Dual audio is
   welcome but not required.
 - Radarr/Sonarr own organization and filenames. Manual import does not transcode.
