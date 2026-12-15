@@ -68,3 +68,4 @@ fi
 
 # Shorten handbrake invocation
 alias handbrake='HandBrakeCLI'
+export CODER_USE_KEYRING=false
