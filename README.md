@@ -1,13 +1,20 @@
 # Homelab
 
-Operational source of truth for this homelab: service configuration, deployment
-definitions, launchd jobs, inventory, runbooks, and machine-generated reports.
+This public repository manages a Mac mini and the configuration for a planned
+Talos Kubernetes cluster. Each has its own deployment workflow. A clone needs
+no credentials to inspect the configuration.
+
+**Importing existing secrets from a laptop?** Start with the
+[offline SOPS and age runbook](docs/runbooks/cluster-secrets.md). Leave private
+keys, raw credentials and rendered machine configs outside the checkout.
 
 ## Layout
 
 - `Brewfile` — portable development and terminal tools
 - `hosts/dylmini/` — native packages and macOS configuration for this server
-- `services/` — independently deployable service stacks and their configuration
+- `services/` — Docker Compose stacks on the Mac mini
+- [`talos/`](talos/README.md) — machine patches and node provisioning
+- [`kubernetes/`](kubernetes/README.md) — Flux configuration, infrastructure and apps
 - `scripts/` — administration, health-check, backup, and recovery scripts
 - `dotfiles/` — portable user configuration linked into the home directory
 - `inventory/` — hosts, storage, network, and service inventory
@@ -16,26 +23,25 @@ definitions, launchd jobs, inventory, runbooks, and machine-generated reports.
 
 ## Rules
 
-- Do not commit passwords, API keys, private keys, tokens, or generated media.
+- Commit cluster secrets only as verified SOPS ciphertext. Keep age identities,
+  Mac application credentials, private reports and generated media out of Git.
 - Commit `.example` files describing required secret names and locations.
 - Prefer reproducible configuration over undocumented manual changes.
 - Update `reports/current-state.md` after material operational changes.
 - Document recovery and rollback steps alongside each service.
 
-## Planned services
+## Deployment boundaries
 
-- Native macOS Jellyfin for VideoToolbox hardware transcoding
-- Servarr and supporting services, likely through OrbStack and Docker Compose
-- Health checks, alerting, logging, and agent-assisted remediation
-- Remote administration through Tailscale SSH, remote desktop, and JetKVM
+The Mac mini runs native Jellyfin with VideoToolbox, the Usenet media stack
+and SearXNG. See the [media architecture](docs/media-server-architecture.md)
+and [operations runbook](docs/runbooks/media-stack.md). The cluster scaffold
+leaves these services in place.
 
-The planned component relationships, storage paths, request flow, networking,
-and operational model are documented in
-[`docs/media-server-architecture.md`](docs/media-server-architecture.md).
+Use Talos inputs to provision nodes separately. After Kubernetes is ready,
+bootstrap Flux at `./kubernetes/clusters/homelab` on `main`. It will reconcile
+infrastructure before applications. Both resource lists start empty.
 
-## Configuration scopes
-
-The repository deliberately separates three kinds of configuration:
+## Mac configuration
 
 - `Brewfile` describes the portable working environment that can be installed
   on another development Mac.
@@ -62,8 +68,8 @@ the current user's home directory. It is safe to run again. Bootstrap uses
 `brew bundle --no-upgrade`; upgrades are a separate, deliberate maintenance
 operation.
 
-Interactive terminal sessions display a Fastfetch dashboard once, including
-basic host diagnostics and the output of `scripts/homelab-status.sh`. That
+On `dylmini`, interactive terminal sessions display a Fastfetch dashboard with
+basic diagnostics and the output of `scripts/homelab-status.sh`. That
 script is the fast, read-only status entry point for humans and local agents:
 
 ```sh
@@ -72,9 +78,9 @@ script is the fast, read-only status entry point for humans and local agents:
 ```
 
 It checks host connectivity, the expected media volume, OrbStack, all media
-services, the torrent VPN exit node, and SearXNG without querying application
-databases or printing credentials. Use `scripts/media-status.sh doctor` only
-when the summary identifies a media warning.
+services and SearXNG without querying application databases or printing
+credentials. Use `scripts/media-status.sh doctor` only when the summary
+identifies a media warning.
 
 Hermes runs `scripts/homelab-health-alert.sh` every three hours as a no-agent
 cron job. Healthy checks emit nothing; warnings are delivered directly to the

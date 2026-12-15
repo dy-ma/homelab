@@ -3,6 +3,17 @@
 Last updated 2026-12-15. This is a public operational summary. Keep private
 diagnostics, user reports and incident timelines in ignored local storage.
 
+## Talos and Kubernetes
+
+- The repository now has Talos patch directories and a Flux sync path at
+  `kubernetes/clusters/homelab`. Infrastructure and app resource lists are
+  intentionally empty. No cluster was provisioned or reconciled.
+- Both Kustomize layers built offline. SOPS round trips with disposable age
+  identities confirmed that each key decrypted only its own test data.
+- The [laptop import](../docs/runbooks/cluster-secrets.md) is pending. Replace
+  both invalid placeholders in `.sops.yaml` with distinct public recipients
+  before importing secrets. Keep the Talos recovery identity off-cluster.
+
 ## Mac mini
 
 - `dylmini` hosts native Jellyfin with VideoToolbox and the OrbStack Compose

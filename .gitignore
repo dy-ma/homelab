@@ -27,3 +27,37 @@ backups/
 /media/
 /downloads/
 *.bak
+
+# Keep raw cluster inputs, generated configs and age identities local.
+.local/
+_out/
+.talos/
+.kube/
+talosconfig
+talosconfig.*
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+*.talosconfig
+# Root-level Talos YAML is reserved for encrypted bundles.
+/talos/*.yaml
+/talos/*.yml
+!/talos/*.sops.yaml
+controlplane.yaml
+controlplane.yml
+worker.yaml
+worker.yml
+secrets.yaml
+secrets.yml
+secret.yaml
+secret.yml
+*.secret.yaml
+*.secret.yml
+*.dec.yaml
+*.dec.yml
+*.decrypted.*
+*.plain.*
+*.agekey
+age.key*
+keys.txt
+*.private.md

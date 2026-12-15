@@ -1,0 +1,9 @@
+# Replace each invalid placeholder with its own PUBLIC age recipient on the laptop.
+# See docs/runbooks/cluster-secrets.md. Never give Flux the Talos identity.
+creation_rules:
+  - path_regex: '^talos/[^/]+\.sops\.yaml$'
+    encrypted_regex: '.*'
+    age: REPLACE_WITH_TALOS_PUBLIC_RECIPIENT
+  - path_regex: '^kubernetes/(apps|infrastructure)/.+\.sops\.yaml$'
+    encrypted_regex: '^(data|stringData)$'
+    age: REPLACE_WITH_KUBERNETES_PUBLIC_RECIPIENT
