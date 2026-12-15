@@ -9,13 +9,13 @@ Disable shell tracing. Keep the originals and independent recovery backups.
 ## 1. Configure public recipients
 
 Use SOPS, age and Gitleaks (`brew install sops age gitleaks` on macOS).
-Use existing age identities where available. If a required identity is missing,
-generate only that identity with `age-keygen -o /private/path/to/new.agekey`
-in a protected directory outside Git. Back it up securely before proceeding.
-Do not replace an existing identity or regenerate Talos cluster secrets.
+Restore missing identities from secure backups. Generating a new identity
+cannot recover existing ciphertext. Never regenerate Talos cluster secrets.
+The Talos recipient uses hybrid age encryption. Recovery was tested with
+age 1.4.0 and SOPS 3.13.3.
 
 Set these paths to the two local **identity files**. Only their public
-recipients will go in [the SOPS rules](../../.sops.yaml).
+recipients belong in [the SOPS rules](../../.sops.yaml).
 
 ```sh
 set +x
@@ -26,10 +26,8 @@ age-keygen -y "$TALOS_ID"
 age-keygen -y "$K8S_ID"
 ```
 
-Replace the two placeholders in `.sops.yaml` with the corresponding distinct
-`age1…` recipients. The placeholders deliberately fail encryption. If real
-recipients are already set, verify them before proceeding. Changing a rule
-does not rotate existing files.
+Compare each public recipient with the corresponding rule in `.sops.yaml`.
+Stop if either differs. Changing a rule does not rotate existing files.
 
 ## 2. Encrypt only the inputs you have
 
@@ -45,6 +43,23 @@ dest=talos/secrets.sops.yaml
 test ! -e "$dest" &&
   sops encrypt --filename-override "$dest" --output "$dest" < "$HOME/private/talos-secrets.yaml" &&
   SOPS_AGE_KEY_FILE="$TALOS_ID" sops decrypt "$dest" >/dev/null
+```
+
+For a private node patch, use `talos/nodes/<alias>.sops.yaml` with the
+Talos identity. Use a public-safe alias and omit private comments. To
+recover the tracked inputs, run this in a subshell from the checkout root
+with `TALOS_ID` set as above. Keep the resulting directory private.
+
+```sh
+(
+  set -eu
+  umask 077
+  export SOPS_AGE_KEY_FILE="${TALOS_ID:?Set TALOS_ID first}"
+  out=$(mktemp -d "$HOME/talos-recovery.XXXXXXXX")
+  printf 'Recovery directory: %s\n' "$out"
+  sops decrypt talos/secrets.sops.yaml > "$out/secrets.yaml"
+  sops decrypt talos/nodes/hostname.sops.yaml > "$out/hostname.yaml"
+)
 ```
 
 **Kubernetes** — use one ordinary v1 Secret per YAML file. Only `data` and

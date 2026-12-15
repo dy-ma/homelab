@@ -5,14 +5,17 @@ diagnostics, user reports and incident timelines in ignored local storage.
 
 ## Talos and Kubernetes
 
-- The repository now has Talos patch directories and a Flux sync path at
-  `kubernetes/clusters/homelab`. Infrastructure and app resource lists are
-  intentionally empty. No cluster was provisioned or reconciled.
-- Both Kustomize layers built offline. SOPS round trips with disposable age
-  identities confirmed that each key decrypted only its own test data.
-- The [laptop import](../docs/runbooks/cluster-secrets.md) is pending. Replace
-  both invalid placeholders in `.sops.yaml` with distinct public recipients
-  before importing secrets. Keep the Talos recovery identity off-cluster.
+- The original Talos secrets bundle and hostname patch are encrypted with
+  SOPS. The control-plane scheduling patch is public. Both patches passed
+  offline checks. The imported identity matched the local machine and client
+  configurations.
+- The [offline import](../docs/runbooks/cluster-secrets.md) verified recovery
+  against the original YAML and rejection of the wrong age identity. Keep
+  the Talos key off-cluster.
+- No Kubernetes workload Secrets were supplied. Both Kubernetes SOPS paths
+  passed tests with sample data. Both empty Kustomize layers built offline.
+  The Flux sync path remains `kubernetes/clusters/homelab`. No live changes
+  were made.
 
 ## Mac mini
 

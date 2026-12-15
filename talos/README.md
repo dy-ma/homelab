@@ -1,7 +1,13 @@
 # Talos
 
-This directory holds the inputs to machine provisioning. No nodes, versions,
-install disks or API endpoints have been selected here.
+This directory holds provisioning inputs. Follow the [recovery
+instructions](../docs/runbooks/cluster-secrets.md) to decrypt
+`secrets.sops.yaml` and `nodes/hostname.sops.yaml` outside Git. Use the
+hostname patch only for its intended node. Each node needs a unique name.
+
+`patches/controlplane/allow-workloads.yaml` removes the control-plane
+scheduling taint. Apply it only when that taint exists and the node should
+accept workloads. Talos rejects the deletion if the taint is already absent.
 
 - Put shared patches in `patches/common/` and role-specific patches in
   `patches/controlplane/` or `patches/worker/`.
