@@ -1,0 +1,11 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: local-path-provisioner
+  namespace: local-path-storage
+spec:
+  interval: 24h
+  url: https://github.com/rancher/local-path-provisioner.git
+  ref:
+    # Rancher v0.0.39
+    commit: 21f7208e29e88c314e9bf29829860c44831bd57d

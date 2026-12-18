@@ -5,3 +5,4 @@ resources:
   - networking/metallb
   - networking/lan-addresses.sops.yaml
   - cert-manager
+  - storage/local-path

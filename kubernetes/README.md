@@ -81,3 +81,21 @@ Avoid printing the manifest. Check `kubectl -n cert-manager get issuer,certifica
 and the certificate renewal time. Restore the token independently if the
 cluster is rebuilt. Protect cluster backups and restrict write access to
 the reconciled branch.
+
+## Local storage
+
+The default `local-nvme` StorageClass uses Rancher Local Path Provisioner.
+Request a filesystem PVC with `ReadWriteOnce`. Binding waits for a consuming
+pod, which must be eligible to run on the storage node. The controller uses
+a dedicated subdirectory of the existing writable Talos kubelet mount at
+`/var/lib/kubelet/local-path-provisioner`. No additional disk is required.
+
+The encrypted node Secret supplies both the Kubernetes hostname selector
+and the provisioner's only node path. On recovery, verify that the node name
+and its `kubernetes.io/hostname` label match the intended disk owner. Keep
+the provisioner namespace dedicated to its controller and host mount helpers.
+
+Pod replacement preserves files while the claim exists. Deleting the claim
+deletes its storage after it is released. There is no replication or enforced
+per-claim quota. Set application retention limits and watch free space on
+`/var`, which is shared with the system. A node reset can erase these files.

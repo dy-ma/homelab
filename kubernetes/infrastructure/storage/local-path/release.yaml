@@ -1,0 +1,45 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: local-path-provisioner
+  namespace: local-path-storage
+spec:
+  interval: 30m
+  releaseName: local-path-provisioner
+  chart:
+    spec:
+      chart: ./deploy/chart/local-path-provisioner
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: local-path-provisioner
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 2m
+  # Bind both the scheduler and the provisioner to the same private node name.
+  valuesFrom:
+    - kind: Secret
+      name: local-nvme-node
+      valuesKey: hostname
+      targetPath: nodePathMap[0].node
+    - kind: Secret
+      name: local-nvme-node
+      valuesKey: hostname
+      targetPath: storageClass.allowedTopologies[0].matchLabelExpressions[0].values[0]
+  values:
+    helperImage:
+      tag: "1.37.0"
+    storageClass:
+      name: local-nvme
+      defaultClass: true
+      defaultVolumeType: local
+      volumeBindingMode: WaitForFirstConsumer
+      reclaimPolicy: Delete
+      allowedTopologies:
+        - matchLabelExpressions:
+            - key: kubernetes.io/hostname
+    # No fallback for unlisted nodes. Use the existing writable kubelet mount.
+    nodePathMap:
+      - paths:
+          - /var/lib/kubelet/local-path-provisioner
