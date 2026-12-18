@@ -49,3 +49,35 @@ Approve only verified requests by exact name with `kubectl certificate approve`.
 There is no automatic serving certificate approver.
 
 Check `kubectl top nodes` and `kubectl top pods -A` after reconciliation.
+
+## Private ingress and DNS
+
+MetalLB advertises the private ingress address over Layer 2. The encrypted
+LAN settings supply its address pool. Traefik waits for networking and a
+Ready wildcard certificate before deploying. Use the explicit `traefik`
+IngressClass and a single hostname label under `${LAB_DOMAIN}`. Flux reads
+the suffix from the domain-only encrypted Secret. The apps layer uses Flux
+post-build substitution, so escape expressions meant for a workload with
+`$${VAR}` (two dollar signs). The wildcard does not cover the bare domain.
+
+Traefik redirects HTTP to HTTPS and uses the default TLSStore in the
+cert-manager namespace. The namespaced Issuer selects the wildcard only.
+Keep the Cloudflare token in a password manager and provision it separately
+in Kubernetes. The public repo contains no copy of that token. Restrict
+DNS edit and zone read permissions to the intended Cloudflare zone.
+
+For a fresh restore, create the cert-manager namespace from its manifest
+before enabling sync, then populate the token Secret from a protected,
+newline-free file outside the checkout using the verified context.
+
+```sh
+kubectl apply --server-side --field-manager=kustomize-controller -f kubernetes/infrastructure/cert-manager/namespace.yaml
+kubectl -n cert-manager create secret generic cloudflare-api-token --from-file=api-token="${TOKEN_FILE:?Set a protected file path}"
+```
+
+For rotation, use a fresh token and pipe the same create command with
+`--dry-run=client -o yaml` directly to `kubectl apply --server-side -f -`.
+Avoid printing the manifest. Check `kubectl -n cert-manager get issuer,certificate`
+and the certificate renewal time. Restore the token independently if the
+cluster is rebuilt. Protect cluster backups and restrict write access to
+the reconciled branch.

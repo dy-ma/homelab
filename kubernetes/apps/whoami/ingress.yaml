@@ -5,8 +5,11 @@ metadata:
   namespace: whoami
 spec:
   ingressClassName: traefik
+  tls:
+    - hosts:
+        - "whoami.${LAB_DOMAIN}"
   rules:
-    - host: whoami.home.arpa
+    - host: "whoami.${LAB_DOMAIN}"
       http:
         paths:
           - path: /

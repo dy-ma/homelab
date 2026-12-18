@@ -15,5 +15,9 @@ spec:
     provider: sops
     secretRef:
       name: sops-age
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: lab-domain
   dependsOn:
     - name: traefik
