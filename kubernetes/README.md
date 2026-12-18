@@ -143,8 +143,24 @@ Resolved notifications are enabled. The chart's inhibition rules still
 apply. Watchdog, InfoInhibitor and other severities are quiet.
 
 The webhook can post to its channel. Restrict channel access. Alert messages
-include alert names, namespaces, counts and selected workload labels. No
-bot token or relay is required. For rotation, replace the SOPS-encrypted
+include the shared summary (up to 180 characters), counts, up to five
+resource labels and a private Grafana link. Keep rule summaries safe to
+share in Discord. Descriptions and runbook links stay on the alert.
+
+Choose a dashboard with labels shared by the group. A single pod, workload,
+volume claim or Kubernetes node can link directly to its dashboard. Several
+pods can share a namespace view. Node exporter alerts use the nodes overview.
+The cluster dashboard is the fallback. Check dashboard UIDs and variables
+against the chart when upgrading.
+
+For an app-specific dashboard, set the rule's `dashboard_url` annotation to
+a Grafana path such as `/d/example/app?var-service=api`. A shared path or
+URL on this Grafana host takes priority. Keep credentials out of links.
+For triage, match the alert name, namespace and resource in Prometheus.
+Read its `runbook_url` for upstream guidance and check the app's manifests
+and README for local differences before changing anything.
+
+No bot token or relay is required. For rotation, replace the SOPS-encrypted
 Secret in the monitoring layer using the [secret runbook](../docs/runbooks/cluster-secrets.md).
 Keep its name and the `url` data key. The operator mounts it as a file.
 Never paste the URL into Helm values, command arguments or logs.

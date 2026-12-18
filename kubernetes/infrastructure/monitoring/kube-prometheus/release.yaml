@@ -122,14 +122,43 @@ spec:
               - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/url
                 send_resolved: true
                 title: '{{ .Status | toUpper }} · {{ .GroupLabels.alertname }}'
-                # Send a bounded list of workloads. Omit raw descriptions and URLs.
+                # Only select a specific resource when the whole group shares it.
                 message: |-
-                  **{{ .GroupLabels.severity | toUpper }}**{{ with .GroupLabels.namespace }} · {{ . }}{{ end }}
+                  {{- $l := .CommonLabels -}}
+                  {{- $base := "https://grafana.${LAB_DOMAIN}" -}}
+                  {{- $custom := or .CommonAnnotations.dashboard_url "" -}}
+                  {{- $path := reReplaceAll "^https://[^/]+" "" $custom -}}
+                  {{- $workload := or $l.deployment $l.statefulset $l.daemonset $l.job_name -}}
+                  {{- $dash := "/d/efa86fd1d0c121a26444b636a3f509a8/cluster" -}}
+                  {{- if and (or (eq $custom $path) (eq $custom (print $base $path))) (match "^/d/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]*)?([?][A-Za-z0-9_=&.%:+-]+)?$" $path) -}}
+                    {{- $dash = $path -}}
+                  {{- else if and $l.namespace $l.persistentvolumeclaim -}}
+                    {{- $dash = printf "/d/919b92a8e8041bd567af9edab12c840c/volumes?var-namespace=%s&var-volume=%s" ($l.namespace | urlquery) ($l.persistentvolumeclaim | urlquery) -}}
+                  {{- else if and $l.namespace $workload -}}
+                    {{- $type := "job" -}}
+                    {{- if $l.deployment }}{{ $type = "deployment" }}{{ else if $l.statefulset }}{{ $type = "statefulset" }}{{ else if $l.daemonset }}{{ $type = "daemonset" }}{{ end -}}
+                    {{- $dash = printf "/d/a164a7f0339f99e89cea5cb47e9be617/workload?var-namespace=%s&var-type=%s&var-workload=%s" ($l.namespace | urlquery) $type ($workload | urlquery) -}}
+                  {{- else if and $l.node (match "^Kube(Node|let)" $l.alertname) -}}
+                    {{- $dash = printf "/d/200ac8fdbfbb74b39aff88118e4d1c2c/node?var-node=%s" ($l.node | urlquery) -}}
+                  {{- else if match "^Node" $l.alertname -}}
+                    {{- $dash = "/d/058020e04168bfdea0c52269cb699df2/nodes" -}}
+                  {{- else if and $l.namespace $l.pod -}}
+                    {{- $dash = printf "/d/6581e46e4e5c7ba40a07646395ef7b23/pod?var-namespace=%s&var-pod=%s" ($l.namespace | urlquery) ($l.pod | urlquery) -}}
+                  {{- else if $l.namespace -}}
+                    {{- $dash = printf "/d/85a562078cdf77779eaa1add43ccec1e/namespace?var-namespace=%s" ($l.namespace | urlquery) -}}
+                  {{- else if $l.node -}}
+                    {{- $dash = printf "/d/200ac8fdbfbb74b39aff88118e4d1c2c/node?var-node=%s" ($l.node | urlquery) -}}
+                  {{- end -}}
+                  **{{ .GroupLabels.severity | toUpper }}**{{ with $l.namespace }} · {{ . }}{{ end }}
+                  {{- with .CommonAnnotations.summary }}
+                  {{ reReplaceAll "[[:space:]]+" " " . | trimSpace | printf "%.180s" }}
+                  {{- end }}
                   {{ len .Alerts.Firing }} firing · {{ len .Alerts.Resolved }} resolved
                   {{- range $i, $a := .Alerts }}{{ if lt $i 5 }}
-                  {{- with or $a.Labels.pod $a.Labels.deployment $a.Labels.statefulset $a.Labels.daemonset $a.Labels.persistentvolumeclaim $a.Labels.job }}
-                  • {{ $a.Status }} · `{{ . }}`
+                  {{- with or $a.Labels.persistentvolumeclaim $a.Labels.deployment $a.Labels.statefulset $a.Labels.daemonset $a.Labels.job_name $a.Labels.pod $a.Labels.node $a.Labels.job }}
+                  • {{ $a.Status }} · `{{ printf "%.100s" . }}`
                   {{- end }}{{ end }}{{ end }}
+                  [View in Grafana]({{ $base }}{{ $dash }})
     grafana:
       # Private IP responses can be filtered by upstream DNS. Preserve TLS and SNI.
       hostAliases:
