@@ -1,27 +1,51 @@
 # Kubernetes
 
-The intended Flux sync path on `main` is `./kubernetes/clusters/homelab`.
-This is a scaffold. Flux has not been bootstrapped by this repository change.
+Flux reads the public repository over HTTPS every minute. The root
+Kustomization on main uses `./kubernetes/clusters/homelab`. The cluster
+holds no GitHub credentials. Review changes to main as cluster changes.
 
-1. Prepare the Kubernetes age identity on the laptop using the
-   [secrets runbook](../docs/runbooks/cluster-secrets.md).
-2. Once the cluster is ready, verify the target context. Bootstrap Flux with
-   the path above and the default `flux-system` GitRepository and namespace.
-   Flux writes its own manifests under `flux-system/`. Let it generate the
-   root resource list so those manifests and both sibling YAMLs are included.
-3. Provision the Kubernetes age identity as Secret `sops-age` in namespace
-   `flux-system` out of band. Use a data key ending in `.agekey`. See
-   [Flux SOPS setup](https://fluxcd.io/flux/guides/mozilla-sops/).
-4. Add cluster services under `infrastructure/<component>/` and workloads
-   under `apps/<name>/`. Give each a Kustomize resource list and reference
-   its directory in the corresponding parent `kustomization.yaml`.
+## Deployments
 
-Flux waits for infrastructure to be ready before reconciling apps. Both
-lists start empty. Pruning is disabled initially, so removing a resource
-from Git leaves it live. Review deletions separately before enabling pruning.
-Keep the Git source read-only for the cluster when possible.
+Add a component under `infrastructure/` or `apps/` and list its directory in
+the corresponding parent kustomization.yaml. Build both layers offline with
+`kubectl kustomize kubernetes/infrastructure` and `kubectl kustomize kubernetes/apps`.
+An empty apps layer renders no resources. Applications wait for infrastructure
+readiness. Pruning is disabled, so review removals separately.
 
-From the repository root, check both layers offline with `kubectl kustomize
-kubernetes/infrastructure` and `kubectl kustomize kubernetes/apps`. Empty
-output is expected until the first component is added. After bootstrap,
-check `flux get kustomizations` and verify both layers are Ready.
+Use the [SOPS runbook](../docs/runbooks/cluster-secrets.md) for encrypted
+Kubernetes Secrets. Keep both private keys out of Git. Only the Kubernetes
+identity goes into the cluster.
+
+## Recovery
+
+Verify the target context before running commands. From the repository root,
+install the checked-in controllers first. On a fresh cluster, provision the
+Kubernetes age identity from a protected local file before starting sync.
+
+```sh
+kubectl apply --server-side --field-manager=kustomize-controller -f kubernetes/clusters/homelab/flux-system/gotk-components.yaml
+kubectl -n flux-system create secret generic sops-age --from-file=kubernetes.agekey="$HOME/.config/homelab/kubernetes.agekey"
+kubectl apply --server-side --field-manager=kustomize-controller -f kubernetes/clusters/homelab/flux-system/gotk-sync.yaml
+flux check
+flux get kustomizations
+```
+
+Regenerate the controller manifest with a reviewed Flux CLI release using
+`flux install --export`. Keep the GitRepository public HTTPS source without
+a secret reference and the root sync path scoped to this tree.
+
+## Metrics Server
+
+Use the [shared Talos patch](../talos/patches/common/kubelet-serving.yaml)
+on every node. Metrics Server verifies serving certificates against the
+cluster CA using node IPs. The upstream APIService uses its default
+self-signed endpoint for the separate aggregation connection.
+
+Review pending serving certificate requests on new nodes, IP changes and
+renewals. Run `kubectl get csr` and examine each request individually.
+Verify the signer is `kubernetes.io/kubelet-serving`, the requesting node,
+subject, DNS and IP names match inventory, and usages are limited to serving.
+Approve only verified requests by exact name with `kubectl certificate approve`.
+There is no automatic serving certificate approver.
+
+Check `kubectl top nodes` and `kubectl top pods -A` after reconciliation.
