@@ -1,0 +1,113 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate
+  namespace: renovate
+spec:
+  schedule: "17 */6 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  suspend: true
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 12021
+            runAsGroup: 12021
+            fsGroup: 12021
+            seccompProfile:
+              type: RuntimeDefault
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
+          initContainers:
+            - name: github-token
+              image: ghcr.io/renovatebot/renovate:45.41.3@sha256:c3ea18cae8788a84f02e6dee8a819ea7690f8550f9796e0b128981a4bab63b7f
+              command: ["node", "/config/github-token.cjs"]
+              envFrom:
+                - configMapRef:
+                    name: renovate-target
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 192Mi
+              volumeMounts:
+                - name: app-key
+                  mountPath: /app-key
+                  readOnly: true
+                - name: auth
+                  mountPath: /auth
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+          containers:
+            - name: renovate
+              image: ghcr.io/renovatebot/renovate:45.41.3@sha256:c3ea18cae8788a84f02e6dee8a819ea7690f8550f9796e0b128981a4bab63b7f
+              command: ["renovate"]
+              envFrom:
+                - configMapRef:
+                    name: renovate-target
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: RENOVATE_CONFIG_FILE
+                  value: /config/config.cjs
+                - name: RENOVATE_DRY_RUN
+                  value: full
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 384Mi
+                  ephemeral-storage: 256Mi
+                limits:
+                  cpu: "2"
+                  memory: 1536Mi
+                  ephemeral-storage: 2Gi
+              volumeMounts:
+                - name: auth
+                  mountPath: /auth
+                  readOnly: true
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+                - name: work
+                  mountPath: /tmp
+          volumes:
+            - name: app-key
+              secret:
+                secretName: renovate-github
+                defaultMode: 0440
+            - name: auth
+              emptyDir:
+                medium: Memory
+                sizeLimit: 1Mi
+            - name: work
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: config
+              configMap:
+                name: renovate-config

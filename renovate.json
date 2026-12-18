@@ -1,0 +1,86 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": [
+    "flux",
+    "kubernetes",
+    "custom.regex"
+  ],
+  "includePaths": [
+    "kubernetes/apps/**",
+    "kubernetes/infrastructure/**"
+  ],
+  "ignorePaths": [
+    "**/*.sops.yaml",
+    "**/flux-system/**",
+    "kubernetes/infrastructure/storage/local-path/**"
+  ],
+  "flux": {
+    "managerFilePatterns": [
+      "/^kubernetes/infrastructure/(?:networking/[^/]+|authelia|cert-manager)/(?:release|repository)\\.yaml$/"
+    ]
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^kubernetes/(apps|infrastructure)/.+/(deployment|cronjob|components)\\.yaml$/"
+    ]
+  },
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "automerge": false,
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 3,
+  "packageRules": [
+    {
+      "matchDatasources": [
+        "kubernetes-api"
+      ],
+      "enabled": false
+    },
+    {
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "groupName": "{{depName}} patch updates"
+    },
+    {
+      "matchPackageNames": [
+        "ghcr.io/authelia/authelia"
+      ],
+      "groupName": "Authelia server and init image"
+    },
+    {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Alertmanager templates in this HelmRelease prevent Flux manager extraction.",
+      "managerFilePatterns": [
+        "/^kubernetes/infrastructure/monitoring/kube-prometheus/release\\.yaml$/"
+      ],
+      "matchStrings": [
+        "chart: kube-prometheus-stack\\s+version: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "kube-prometheus-stack",
+      "datasourceTemplate": "helm",
+      "registryUrlTemplate": "https://prometheus-community.github.io/helm-charts"
+    },
+    {
+      "customType": "regex",
+      "description": "Match the chart image tag as well as the init container found by the Flux manager.",
+      "managerFilePatterns": [
+        "/^kubernetes/infrastructure/authelia/release\\.yaml$/"
+      ],
+      "matchStrings": [
+        "image:\\s+tag: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "ghcr.io/authelia/authelia",
+      "datasourceTemplate": "docker"
+    }
+  ]
+}

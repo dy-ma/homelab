@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: renovate
+resources:
+  - namespace.yaml
+  - github.sops.yaml
+  - cronjob.yaml
+configMapGenerator:
+  - name: renovate-target
+    literals:
+      - RENOVATE_REPOSITORIES=dy-ma/homelab
+  - name: renovate-config
+    files:
+      - github-token.cjs
+      - config.cjs
+generatorOptions:
+  disableNameSuffixHash: true
