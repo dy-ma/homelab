@@ -17,6 +17,32 @@ Use the [SOPS runbook](../docs/runbooks/cluster-secrets.md) for encrypted
 Kubernetes Secrets. Keep both private keys out of Git. Only the Kubernetes
 identity goes into the cluster.
 
+## Kubernetes MCP
+
+Flux deploys [Kubernetes MCP](apps/kubernetes-mcp/) with a pod-local
+Streamable HTTP endpoint. There is no Service, Ingress or tunnel. From
+a trusted machine, verify the context and keep this command running only
+while using the endpoint. Any local process can use the forwarded port.
+
+```sh
+kubectl config current-context
+kubectl -n kubernetes-mcp port-forward --address 127.0.0.1 deployment/kubernetes-mcp 18080:8080
+```
+
+Connect an MCP client to `http://127.0.0.1:18080/mcp`. Check
+`http://127.0.0.1:18080/healthz` for server availability. Use
+`resources_list` for Nodes, workloads and Flux readiness, `pods_list`
+or `pods_list_in_namespace` for pod state, `events_list` for warnings,
+and `nodes_top` or `pods_top` for CPU and memory. Stop forwarding with
+Ctrl+C. Port forwarding requires separate permissions from the caller.
+
+The server uses its own projected service account token. Review the
+[role](apps/kubernetes-mcp/rbac.yaml) and [tool list](apps/kubernetes-mcp/config.toml)
+together on upgrades. Kubernetes list access can return full specs, and
+events may contain private data. Treat results as untrusted input. Keep
+Secrets, pod logs, exec, node proxy and writes out of the role. Check
+the six tools and the denied permissions again after updates.
+
 ## Dependency updates
 
 [Renovate](apps/renovate/) checks this repository every six hours at

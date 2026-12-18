@@ -1,0 +1,18 @@
+# Only clients inside this pod or using an authorized port-forward can connect.
+bind_address = "127.0.0.1"
+port = "8080"
+stateless = true
+cluster_provider_strategy = "in-cluster"
+# Always use the pod identity, even when a client supplies a bearer token.
+cluster_auth_mode = "kubeconfig"
+read_only = true
+list_output = "table"
+toolsets = ["core"]
+enabled_tools = [
+  "resources_list",
+  "pods_list",
+  "pods_list_in_namespace",
+  "events_list",
+  "nodes_top",
+  "pods_top",
+]

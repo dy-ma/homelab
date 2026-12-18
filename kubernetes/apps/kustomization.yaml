@@ -4,3 +4,4 @@ resources:
   - whoami
   - homepage
   - renovate
+  - kubernetes-mcp
