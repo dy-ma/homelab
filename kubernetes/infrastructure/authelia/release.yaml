@@ -13,10 +13,14 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: authelia
+  # Flux cannot resolve the chart's external JSON schema. Lint values locally.
   install:
+    disableSchemaValidation: true
     strategy:
       name: RetryOnFailure
       retryInterval: 2m
+  upgrade:
+    disableSchemaValidation: true
   values:
     enabled: true
     image:
