@@ -133,6 +133,27 @@ kubectl -n monitoring get pods,pvc,ingress
 kubectl -n monitoring port-forward service/monitoring-kube-prometheus-prometheus 9090:9090
 ```
 
+## Homepage
+
+The apps layer deploys Homepage at `home.${LAB_DOMAIN}` behind Traefik
+ForwardAuth. Direct sign-ins at the Authelia portal default to this page.
+The dashboard requires two factors and membership in `grafana-viewers`.
+It shows monitoring data, so review that access before adding users.
+Grafana retains its own OIDC client and the monitoring APIs remain internal.
+
+Edit [the tiles](apps/homepage/services.yaml) to add services. Use the
+[layout](apps/homepage/settings.yaml) for groups. Kustomize generates
+versioned ConfigMaps for settings and local icons, so edits roll the pod.
+Use absolute internal service names with a trailing dot to avoid DNS search
+suffix timeouts. Homepage reads live metrics from Prometheus. It has no
+Kubernetes API token, automatic discovery, database or persistent volume.
+
+Check the Homepage deployment and the apps and authelia Flux Kustomizations.
+In a signed-out browser, `https://home.${LAB_DOMAIN}/` should redirect to
+Authelia. After login, check the service indicators and the two cluster
+widgets. If changing the destination, verify the new protected route before
+updating Authelia's `default_redirection_url`.
+
 ## Authelia and Grafana login
 
 Flux deploys one Authelia replica with a 1 GiB SQLite volume on local storage.

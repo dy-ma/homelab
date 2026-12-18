@@ -24,6 +24,9 @@ access_control:
   default_policy: deny
   rules:
     # Only applies when a route opts in to the ForwardAuth middleware.
+    - domain: "home.${LAB_DOMAIN}"
+      subject: "group:grafana-viewers"
+      policy: two_factor
     - domain: "grafana.${LAB_DOMAIN}"
       subject: "group:grafana-viewers"
       policy: two_factor
@@ -32,7 +35,7 @@ session:
   cookies:
     - domain: "${LAB_DOMAIN}"
       authelia_url: "https://auth.${LAB_DOMAIN}"
-      default_redirection_url: "https://grafana.${LAB_DOMAIN}"
+      default_redirection_url: "https://home.${LAB_DOMAIN}"
 storage:
   encryption_key: '{{ secret "/secrets/storage" }}'
   local:
