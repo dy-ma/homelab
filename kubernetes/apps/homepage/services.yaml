@@ -3,17 +3,17 @@
         icon: /icons/charts.svg
         href: https://grafana.${LAB_DOMAIN}/
         description: Browse dashboards
-        siteMonitor: http://monitoring-grafana.monitoring.svc.cluster.local/api/health
+        siteMonitor: http://monitoring-grafana.monitoring.svc.cluster.local./api/health
     - Alerts:
         icon: /icons/bell.svg
         href: https://grafana.${LAB_DOMAIN}/d/alertmanager-overview
         description: Alertmanager overview
-        siteMonitor: http://monitoring-kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093/-/ready
+        siteMonitor: http://monitoring-kube-prometheus-alertmanager.monitoring.svc.cluster.local.:9093/-/ready
     - Authelia:
         icon: /icons/shield.svg
         href: https://auth.${LAB_DOMAIN}/settings/security
         description: Password and MFA
-        siteMonitor: http://authelia.authelia.svc.cluster.local/api/health
+        siteMonitor: http://authelia.authelia.svc.cluster.local./api/health
 - Cluster:
     - Kubernetes:
         icon: /icons/cluster.svg
@@ -21,7 +21,7 @@
         description: Compute resources
         widget:
           type: prometheusmetric
-          url: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+          url: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local.:9090
           refreshInterval: 30000
           metrics:
             - label: Ready nodes
@@ -42,4 +42,4 @@
         description: Scrape targets
         widget:
           type: prometheus
-          url: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+          url: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local.:9090
