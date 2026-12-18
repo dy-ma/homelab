@@ -1,0 +1,71 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: traefik
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  scrapeClass: no-auth
+  namespaceSelector:
+    matchNames: [traefik]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  podMetricsEndpoints:
+    - port: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: authelia
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  scrapeClass: no-auth
+  namespaceSelector:
+    matchNames: [authelia]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: authelia
+  podMetricsEndpoints:
+    - port: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: cert-manager
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  scrapeClass: no-auth
+  namespaceSelector:
+    matchNames: [cert-manager]
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [cert-manager, cainjector, webhook]
+  podMetricsEndpoints:
+    - port: http-metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: flux
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  scrapeClass: no-auth
+  namespaceSelector:
+    matchNames: [flux-system]
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [source-controller, kustomize-controller, helm-controller, notification-controller]
+  podMetricsEndpoints:
+    - port: http-prom

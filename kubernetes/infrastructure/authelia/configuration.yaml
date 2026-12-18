@@ -1,4 +1,8 @@
 theme: oled
+telemetry:
+  metrics:
+    enabled: true
+    address: tcp://:9959/metrics
 server:
   endpoints:
     authz:

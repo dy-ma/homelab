@@ -7,3 +7,4 @@ resources:
   - grafana-oidc.sops.yaml
   - discord.sops.yaml
   - release.yaml
+  - pod-monitors.yaml

@@ -22,3 +22,66 @@ spec:
       enabled: true
       keep: true
     dns01RecursiveNameservers: "1.1.1.1:53,8.8.8.8:53"
+    # Bootstrap a namespace-local CA before MetalLB mounts the metrics certificates.
+    extraObjects:
+      - |
+        apiVersion: cert-manager.io/v1
+        kind: Issuer
+        metadata:
+          name: metrics-bootstrap
+          namespace: metallb-system
+        spec:
+          selfSigned: {}
+      - |
+        apiVersion: cert-manager.io/v1
+        kind: Certificate
+        metadata:
+          name: metrics-ca
+          namespace: metallb-system
+        spec:
+          isCA: true
+          commonName: metallb-metrics-ca
+          secretName: metrics-ca
+          duration: 87600h
+          privateKey:
+            algorithm: ECDSA
+            size: 256
+          issuerRef:
+            name: metrics-bootstrap
+      - |
+        apiVersion: cert-manager.io/v1
+        kind: Issuer
+        metadata:
+          name: metrics-ca
+          namespace: metallb-system
+        spec:
+          ca:
+            secretName: metrics-ca
+      - |
+        apiVersion: cert-manager.io/v1
+        kind: Certificate
+        metadata:
+          name: controller-metrics
+          namespace: metallb-system
+        spec:
+          secretName: controller-metrics
+          dnsNames: [controller-metrics.metallb-system.svc]
+          privateKey:
+            algorithm: ECDSA
+            size: 256
+          issuerRef:
+            name: metrics-ca
+      - |
+        apiVersion: cert-manager.io/v1
+        kind: Certificate
+        metadata:
+          name: speaker-metrics
+          namespace: metallb-system
+        spec:
+          secretName: speaker-metrics
+          dnsNames: [speaker-metrics.metallb-system.svc]
+          privateKey:
+            algorithm: ECDSA
+            size: 256
+          issuerRef:
+            name: metrics-ca

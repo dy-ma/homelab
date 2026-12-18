@@ -27,6 +27,10 @@ spec:
       tag: "4.39.28"
     configMap:
       existingConfigMap: authelia-config
+      # Declare the port for the listener in the external configuration.
+      telemetry:
+        metrics:
+          enabled: true
     secret:
       disabled: true
       existingSecret: authelia-secrets
