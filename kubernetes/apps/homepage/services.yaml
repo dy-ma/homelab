@@ -9,11 +9,6 @@
         href: https://grafana.${LAB_DOMAIN}/d/alertmanager-overview
         description: Alertmanager overview
         siteMonitor: http://monitoring-kube-prometheus-alertmanager.monitoring.svc.cluster.local.:9093/-/ready
-    - Authelia:
-        icon: /icons/shield.svg
-        href: https://auth.${LAB_DOMAIN}/settings/security
-        description: Password and MFA
-        siteMonitor: http://authelia.authelia.svc.cluster.local./api/health
 - Cluster:
     - Kubernetes:
         icon: /icons/cluster.svg

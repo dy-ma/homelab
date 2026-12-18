@@ -12,7 +12,8 @@ spec:
       labels:
         app: homepage
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: homepage-discovery
+      automountServiceAccountToken: true
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true

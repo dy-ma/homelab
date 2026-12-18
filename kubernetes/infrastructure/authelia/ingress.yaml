@@ -3,6 +3,17 @@ kind: Ingress
 metadata:
   name: authelia
   namespace: authelia
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Authelia
+    gethomepage.dev/group: Shortcuts
+    gethomepage.dev/weight: "300"
+    gethomepage.dev/icon: /icons/shield.svg
+    gethomepage.dev/description: Password and MFA
+    gethomepage.dev/href: "https://auth.${LAB_DOMAIN}/settings/security"
+    # Use the HTTP health check without querying the Kubernetes Pod API.
+    gethomepage.dev/external: "true"
+    gethomepage.dev/siteMonitor: http://authelia.authelia.svc.cluster.local./api/health
 spec:
   ingressClassName: traefik
   tls:

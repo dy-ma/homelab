@@ -141,12 +141,37 @@ The dashboard requires two factors and membership in `grafana-viewers`.
 It shows monitoring data, so review that access before adding users.
 Grafana retains its own OIDC client and the monitoring APIs remain internal.
 
-Edit [the tiles](apps/homepage/services.yaml) to add services. Use the
-[layout](apps/homepage/settings.yaml) for groups. Kustomize generates
-versioned ConfigMaps for settings and local icons, so edits roll the pod.
-Use absolute internal service names with a trailing dot to avoid DNS search
-suffix timeouts. Homepage reads live metrics from Prometheus. It has no
-Kubernetes API token, automatic discovery, database or persistent volume.
+Homepage lists standard Kubernetes Ingresses across all namespaces and
+adds tiles for those that opt in. To publish a tile, add these annotations
+under the Ingress metadata. See the [Authelia example](infrastructure/authelia/ingress.yaml)
+for a custom destination, icon, order and HTTP health check.
+
+```yaml
+annotations:
+  gethomepage.dev/enabled: "true"
+  gethomepage.dev/name: Example
+  gethomepage.dev/group: Shortcuts
+  gethomepage.dev/external: "true"
+```
+
+The link defaults to the first Ingress host and path. Use `external` to skip
+pod status checks. This setting leaves network exposure and access rules
+unchanged. Remove the discovery annotations to hide a tile. Flux pruning
+is disabled, so deleting the manifest from Git can leave a live Ingress.
+
+Only trusted operators should edit Ingresses because annotations can direct
+Homepage widget requests. Keep credentials out of annotations. The dedicated
+[discovery account](apps/homepage/discovery.yaml) uses a projected token.
+Its only assigned permission is to list Ingresses. Traefik IngressRoute and
+Gateway API discovery are disabled.
+
+Use [manual tiles](apps/homepage/services.yaml) for other links and widgets.
+Avoid duplicating discovered tiles. Set groups in the
+[layout](apps/homepage/settings.yaml). Kustomize generates versioned
+ConfigMaps for settings and local icons, so edits roll the pod. Use absolute
+internal service names with a trailing dot to avoid DNS search suffix
+timeouts. Live metrics come from Prometheus. Homepage has no database or
+persistent volume.
 
 Check the Homepage deployment and the apps and authelia Flux Kustomizations.
 In a signed-out browser, `https://home.${LAB_DOMAIN}/` should redirect to

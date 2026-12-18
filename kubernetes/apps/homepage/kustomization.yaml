@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: homepage
 resources:
   - namespace.yaml
+  - discovery.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
@@ -12,12 +13,12 @@ configMapGenerator:
       - settings.yaml
       - widgets.yaml
       - services.yaml
+      - kubernetes.yaml
       - custom.css
     literals:
       - bookmarks.yaml=[]
       - docker.yaml={}
       - proxmox.yaml={}
-      - 'kubernetes.yaml=mode: disabled'
       - custom.js=
   - name: homepage-icons
     files:
