@@ -4,3 +4,4 @@ resources:
   - monitoring/metrics-server
   - networking/metallb
   - networking/lan-addresses.sops.yaml
+  - cert-manager

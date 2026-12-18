@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: lab-domain
+    namespace: flux-system
+    labels:
+        reconcile.fluxcd.io/watch: Enabled
+type: Opaque
+data:
+    LAB_DOMAIN: ENC[AES256_GCM,data:yEdz17c4XXk4hQBqBzAlYA==,iv:4WXQYE1E1OremV4QoRIpe5tbyKT53YL5XAQydkZvTWM=,tag:mjmff2Lnuc3lAjWet7+BCg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAzcmlVU3ByR2E0dWpXaC9o
+            QitYdjN2YmFOdGlvZ1dpRGJUZms5QkhDQ1FRCktCajhhQ29nSGlVSDZ2MFdyT2E5
+            UVJYRFhHNUdsU2dhY2wyK2I0OTNTWHcKLS0tIC9MNUZHQ0lSQmVKZlZOV3h5K3c3
+            b0Z0WWQxUW9ibmJrNWZiWHMvUXZkcEkK7fDAfNqT1LarHQWbQoZXdC4lb3Sm1P3T
+            S321fk5nAYP1oU0T3sSg13MwN5sRgs+EEaSlnBgpFICGEgAPAKPHSA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-18T01:47:09Z"
+    mac: ENC[AES256_GCM,data:SB3Nq3t/+CYWCnY7204iyBFV5A4KDYuwf0m2f5gjveQ0lp0A+kjczh/Zvr0vSYCegBSYOiHwZqWExMFB0nMGC1ocDCrrgDH91xG1/yY96eEnIUJmrDEBVy+srHRxpeKo7mIpBdyfgqKusb9OeJYIB7aJq+WcQ2++Kxs+4tkQF2Q=,iv:17nQGOZ3bMJ2hcTpt2nUudRSqe31g3jOARcGuY8gEI0=,tag:WxiPN88eXF9TTBhymacVZA==,type:str]
+    version: 3.13.3

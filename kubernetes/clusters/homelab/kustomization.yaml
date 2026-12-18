@@ -6,3 +6,4 @@ resources:
   - networking-config.yaml
   - traefik.yaml
   - apps.yaml
+  - certificates.yaml
