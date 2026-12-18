@@ -8,3 +8,4 @@ resources:
   - apps.yaml
   - certificates.yaml
   - monitoring.yaml
+  - authelia.yaml

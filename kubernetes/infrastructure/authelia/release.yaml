@@ -1,0 +1,80 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: authelia
+  namespace: authelia
+spec:
+  interval: 30m
+  releaseName: authelia
+  chart:
+    spec:
+      chart: authelia
+      version: "0.11.23"
+      sourceRef:
+        kind: HelmRepository
+        name: authelia
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 2m
+  values:
+    enabled: true
+    image:
+      tag: "4.39.28"
+    configMap:
+      existingConfigMap: authelia-config
+    secret:
+      disabled: true
+      existingSecret: authelia-secrets
+    persistence:
+      enabled: true
+      storageClass: local-nvme
+      size: 1Gi
+      accessModes: [ReadWriteOnce]
+    pod:
+      kind: Deployment
+      replicas: 1
+      strategy:
+        type: Recreate
+      securityContext:
+        pod:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          seccompProfile:
+            type: RuntimeDefault
+        container:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+      extraVolumes:
+        - name: keys
+          secret:
+            secretName: authelia-secrets
+            defaultMode: 288
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+      extraVolumeMounts:
+        - name: keys
+          mountPath: /secrets
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: authelia
+            patch: |-
+              - op: add
+                path: /spec/template/spec/automountServiceAccountToken
+                value: false

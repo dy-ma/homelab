@@ -39,6 +39,7 @@ spec:
         enabled: true
         namespaces:
           - cert-manager
+          - authelia
       kubernetesIngress:
         ingressClass: traefik
     extraObjects:
