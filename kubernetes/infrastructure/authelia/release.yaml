@@ -53,6 +53,25 @@ spec:
           readOnlyRootFilesystem: true
           capabilities:
             drop: [ALL]
+      # Never regenerate a missing user file from stale credentials.
+      initContainers:
+        - name: check-identity
+          image: ghcr.io/authelia/authelia:4.39.28
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              test -s /config/identity/users.yaml && test -w /config/identity/users.yaml || {
+                echo "Restore the writable Authelia user file before starting." >&2
+                exit 1
+              }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: authelia
+              mountPath: /config
       resources:
         requests:
           cpu: 50m

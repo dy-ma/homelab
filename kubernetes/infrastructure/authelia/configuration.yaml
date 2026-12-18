@@ -8,9 +8,13 @@ authentication_backend:
   password_reset:
     disable: true
   password_change:
-    disable: true
+    disable: false
   file:
-    path: /secrets/users.yaml
+    path: /config/identity/users.yaml
+    password:
+      algorithm: argon2
+      argon2:
+        variant: argon2id
 access_control:
   default_policy: deny
   rules:
