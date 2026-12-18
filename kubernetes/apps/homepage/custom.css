@@ -1,0 +1,22 @@
+#inner_wrapper {
+  background: radial-gradient(ellipse at top left, #13323c, transparent 55%), #0c1421;
+  padding-inline: max(0px, (100% - 72rem) / 2);
+  padding-top: clamp(0.5rem, 6vh, 5rem);
+}
+#information-widgets { color: #f0fdfa; }
+.service-group-name { letter-spacing: -0.025em; }
+.service-card {
+  border-radius: 1rem;
+  border: 1px solid #94c7dd29;
+  padding: 0.75rem;
+  background: #172535d9;
+}
+.service-card:is(:hover, :focus-within) {
+  background: #1a3143;
+  border-color: #5eead4a6;
+}
+.service-name { font-size: 1rem; }
+.service-description { margin-top: 0.2rem; }
+.service-block { padding-block: 0.9rem; border-radius: 0.65rem; }
+.service-block-value { font-size: 1.25rem; font-weight: 500; color: #99f6e4; }
+.service-block-label { margin-top: 0.25rem; font-size: 0.65rem; letter-spacing: 0.065em; }
