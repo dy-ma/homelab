@@ -38,3 +38,12 @@
         widget:
           type: prometheus
           url: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local.:9090
+          highlight:
+            targets_down:
+              valueOnly: true
+              numeric:
+                - {level: danger, when: gt, value: 0}
+            targets_up:
+              valueOnly: true
+              numeric:
+                - {level: good, when: gt, value: 0}

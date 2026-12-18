@@ -1,8 +1,12 @@
 - greeting:
-    text_size: 3xl
-    text: Homelab
+    text_size: 2xl
+    text: /homelab
 - datetime:
-    text_size: md
+    text_size: sm
     format:
-      dateStyle: medium
-      timeStyle: short
+      weekday: short
+      month: short
+      day: numeric
+      hour: 2-digit
+      minute: 2-digit
+      hourCycle: h23

@@ -1,16 +1,14 @@
 title: Homelab
 theme: dark
-color: slate
+color: stone
 headerStyle: clean
-statusStyle: dot
+statusStyle: basic
 target: _self
 disableIndexing: true
 disableUpdateCheck: true
 hideVersion: true
 layout:
   Shortcuts:
-    style: row
-    columns: 3
+    style: column
   Cluster:
-    style: row
-    columns: 2
+    style: column
