@@ -1,0 +1,47 @@
+# Verify the certificates with their public CA and use the existing projected
+# service account token. No static metrics token or skip-verification flag.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: metallb-controller
+  namespace: metallb-system
+  labels:
+    release: monitoring
+spec:
+  scrapeClass: kube-prometheus-stack-control-plane
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: metallb
+      app.kubernetes.io/component: controller
+  podMetricsEndpoints:
+    - port: metricshttps
+      scheme: https
+      tlsConfig:
+        serverName: controller-metrics.metallb-system.svc
+        ca:
+          secret:
+            name: controller-metrics
+            key: ca.crt
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: metallb-speaker
+  namespace: metallb-system
+  labels:
+    release: monitoring
+spec:
+  scrapeClass: kube-prometheus-stack-control-plane
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: metallb
+      app.kubernetes.io/component: speaker
+  podMetricsEndpoints:
+    - port: metricshttps
+      scheme: https
+      tlsConfig:
+        serverName: speaker-metrics.metallb-system.svc
+        ca:
+          secret:
+            name: speaker-metrics
+            key: ca.crt

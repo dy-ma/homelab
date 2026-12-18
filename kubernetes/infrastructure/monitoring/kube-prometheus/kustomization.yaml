@@ -8,3 +8,4 @@ resources:
   - discord.sops.yaml
   - release.yaml
   - pod-monitors.yaml
+  - metallb-monitors.yaml
