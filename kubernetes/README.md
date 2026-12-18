@@ -106,8 +106,8 @@ The separate `monitoring` Flux Kustomization waits for the private ingress
 and installs a pinned kube-prometheus-stack chart. The chart provisions
 Grafana dashboards, Prometheus and Alertmanager data sources. Put additional
 dashboards in labeled ConfigMaps in the monitoring namespace. Grafana UI
-changes and Alertmanager silences are ephemeral. No external notifications
-are configured. Only Grafana has an ingress at `grafana.${LAB_DOMAIN}`.
+changes and Alertmanager silences are ephemeral. Only Grafana has an
+ingress at `grafana.${LAB_DOMAIN}`.
 
 For the initial Grafana login, use the admin account. On a trusted Mac,
 copy its password directly to the clipboard and clear it after use.
@@ -132,6 +132,27 @@ flux get kustomizations
 kubectl -n monitoring get pods,pvc,ingress
 kubectl -n monitoring port-forward service/monitoring-kube-prometheus-prometheus 9090:9090
 ```
+
+### Discord alerts
+
+Alertmanager groups alerts by name, namespace and severity. Warnings and
+critical alerts go to a dedicated Discord incoming webhook. It waits 30
+seconds for initial grouping and sends changes at one-minute intervals.
+Ongoing warnings repeat every 12 hours and critical alerts every four hours.
+Resolved notifications are enabled. The chart's inhibition rules still
+apply. Watchdog, InfoInhibitor and other severities are quiet.
+
+The webhook can post to its channel. Restrict channel access. Alert messages
+include alert names, namespaces, counts and selected workload labels. No
+bot token or relay is required. For rotation, replace the SOPS-encrypted
+Secret in the monitoring layer using the [secret runbook](../docs/runbooks/cluster-secrets.md).
+Keep its name and the `url` data key. The operator mounts it as a file.
+Never paste the URL into Helm values, command arguments or logs.
+
+The webhook name and avatar are configured in Discord. Check active routes,
+the configuration reload metric and Discord delivery and failure counters.
+This receiver only delivers existing rules. It cannot report a full outage
+of the cluster or its uplink.
 
 ## Homepage
 

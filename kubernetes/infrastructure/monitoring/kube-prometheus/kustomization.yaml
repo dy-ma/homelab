@@ -5,4 +5,5 @@ resources:
   - repository.yaml
   - grafana-admin.sops.yaml
   - grafana-oidc.sops.yaml
+  - discord.sops.yaml
   - release.yaml

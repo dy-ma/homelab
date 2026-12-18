@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: alertmanager-discord
+    namespace: monitoring
+type: Opaque
+data:
+    url: ENC[AES256_GCM,data:2IhT9meCDeipmwPZAFjLaFkXSLEG8GTFTH5gcuzMqa6C0876AUXEUByhV769ls7hylz+u1C2ysyEOIhwpQS7bfnDqktay1BzaAuFugyWUaqADYVuVEGGZNcl+6eg1b8yvKNlD+Ht3lMFdD7DFsCaEw5ARBFmCa1vTnvH+igj7sPXrTfSFgESCW9owB26TJk91XiZDr1Qq8lHXLq0Kk/wYR3my5g=,iv:P02UgVTq72fzm8F1mDOw6kDU8u6S55d7n7x1ZiuHhp0=,tag:vlJJm6ctgGNOeSJwFUaJYg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAveFc2enlURkdraHVib3VQ
+            OWFIWTRmZGljNkQ1NitmUFVIL2crUXVZMWlBClJLWEVzN1phQzlWRlJjTUpESXZ5
+            YWxvVjQvVFViaE8vd1ZtWGh3K0ZjdzQKLS0tIEM4Z2VMRDJteDREaS92MTJ5TzFP
+            V0lxcUE3azVUb1Z6My9uc3JuV3g2QlUKtxt4zqQGWFJcxnPAlJlKQt16I/qqDqy6
+            XuC+nERVG7tUo+HDTEB558IgV1ZWBdd7bAjP4F4ccX2pfFmScTXDeA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-18T05:11:19Z"
+    mac: ENC[AES256_GCM,data:qHWhCXWU/fVkJoWvxfg7M1KAlSHhUddP8bq2AVCwPdsv/F2yRC87MC241HiRYMkRtExgZPxsyuekByf5reIMBnwvBO97oI05Kkn2sFdZxJmBHKbWF4Vo1dm3je8tcYqOXa/2pE11KeOZcL3LFWKF9aTUM8OUyR/4hmJy86O0txI=,iv:8lUhYR1tOMiYvZuGsms7hYkmJUPMhfLz2lkw/H3fbhc=,tag:cSK+J5SikXIHJT0F15oGGg==,type:str]
+    version: 3.13.3
