@@ -99,3 +99,36 @@ Pod replacement preserves files while the claim exists. Deleting the claim
 deletes its storage after it is released. There is no replication or enforced
 per-claim quota. Set application retention limits and watch free space on
 `/var`, which is shared with the system. A node reset can erase these files.
+
+## Monitoring
+
+The separate `monitoring` Flux Kustomization waits for the private ingress
+and installs a pinned kube-prometheus-stack chart. The chart provisions
+Grafana dashboards, Prometheus and Alertmanager data sources. Put additional
+dashboards in labeled ConfigMaps in the monitoring namespace. Grafana UI
+changes and Alertmanager silences are ephemeral. No external notifications
+are configured. Only Grafana has an ingress at `grafana.${LAB_DOMAIN}`.
+
+For the initial Grafana login, use the admin account. On a trusted Mac,
+copy its password directly to the clipboard and clear it after use.
+
+```sh
+kubectl --context=admin@homelab -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -D | pbcopy
+```
+
+The encrypted admin Secret initializes the ephemeral Grafana database.
+Rotate the Secret through SOPS and recreate the Grafana pod for rotation.
+Keep the monitoring namespace dedicated to trusted workloads because Node
+Exporter uses host mounts and host PID access.
+
+Prometheus uses one local 20 GiB claim. Retention is 14 days or 15 GB,
+whichever is reached first. Check node free space independently. Kubelet
+scrapes verify the Kubernetes CA. Controller manager, scheduler, kube-proxy
+and etcd metrics are omitted because their endpoints are unavailable to
+cluster pods. Review CRD changes before chart upgrades.
+
+```sh
+flux get kustomizations
+kubectl -n monitoring get pods,pvc,ingress
+kubectl -n monitoring port-forward service/monitoring-kube-prometheus-prometheus 9090:9090
+```

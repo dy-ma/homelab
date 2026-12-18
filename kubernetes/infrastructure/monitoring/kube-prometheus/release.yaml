@@ -1,0 +1,126 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring
+  namespace: monitoring
+spec:
+  interval: 30m
+  timeout: 10m
+  releaseName: monitoring
+  chart:
+    spec:
+      chart: kube-prometheus-stack
+      version: "96.7.0"
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+  install:
+    crds: Create
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 2m
+  upgrade:
+    crds: CreateReplace
+  values:
+    # These metrics endpoints are unavailable outside the Talos host.
+    kubeEtcd:
+      enabled: false
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeProxy:
+      enabled: false
+    defaultRules:
+      rules:
+        etcd: false
+        kubeControllerManager: false
+        kubeSchedulerAlerting: false
+        kubeSchedulerRecording: false
+        kubeProxy: false
+    # CoreDNS serves unauthenticated HTTP. Keep the API token off this scrape.
+    coreDns:
+      serviceMonitor:
+        scrapeClass: no-auth
+        authorization: null
+    kubelet:
+      serviceMonitor:
+        tlsConfig:
+          insecureSkipVerify: false
+    prometheus-node-exporter:
+      hostNetwork: false
+      hostRootFsMount:
+        mountPropagation: None
+    prometheusOperator:
+      kubeletEndpointsEnabled: false
+      kubeletEndpointSliceEnabled: true
+      admissionWebhooks:
+        patch:
+          enabled: false
+        certManager:
+          enabled: true
+    prometheus:
+      # Use the rotating projected service account token for API and kubelet scrapes.
+      serviceAccount:
+        createTokenSecret: false
+      controlPlaneScrapeClass:
+        enabled: true
+      prometheusSpec:
+        replicas: 1
+        scrapeClasses:
+          - name: no-auth
+        serviceDiscoveryRole: EndpointSlice
+        scrapeInterval: 30s
+        evaluationInterval: 30s
+        retention: 14d
+        retentionSize: 15GB
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: local-nvme
+              accessModes: [ReadWriteOnce]
+              resources:
+                requests:
+                  storage: 20Gi
+    alertmanager:
+      alertmanagerSpec:
+        replicas: 1
+    grafana:
+      admin:
+        existingSecret: grafana-admin
+      persistence:
+        enabled: false
+      rbac:
+        namespaced: true
+      sidecar:
+        dashboards:
+          searchNamespace: monitoring
+          resource: configmap
+        datasources:
+          searchNamespace: monitoring
+          resource: configmap
+      ingress:
+        enabled: true
+        ingressClassName: traefik
+        hosts:
+          - "grafana.${LAB_DOMAIN}"
+        tls:
+          - hosts:
+              - "grafana.${LAB_DOMAIN}"
+      grafana.ini:
+        server:
+          root_url: "https://grafana.${LAB_DOMAIN}/"
+        security:
+          cookie_secure: true
+        auth.anonymous:
+          enabled: false
+        users:
+          allow_sign_up: false
+        metrics:
+          enabled: false
+      serviceMonitor:
+        enabled: false

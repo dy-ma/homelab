@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    # Node Exporter reads host filesystems and the host PID namespace.
+    pod-security.kubernetes.io/enforce: privileged

@@ -7,3 +7,4 @@ resources:
   - traefik.yaml
   - apps.yaml
   - certificates.yaml
+  - monitoring.yaml
