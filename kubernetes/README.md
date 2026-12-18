@@ -109,6 +109,19 @@ dashboards in labeled ConfigMaps in the monitoring namespace. Grafana UI
 changes and Alertmanager silences are ephemeral. Only Grafana has an
 ingress at `grafana.${LAB_DOMAIN}`.
 
+The [Services folder](infrastructure/monitoring/kube-prometheus/dashboards/)
+groups Traefik, Flux, cert-manager, MetalLB and Authelia. PodMonitors use
+internal ports. No metrics ingress is needed. The Flux readiness collector
+lists and watches CustomResourceDefinitions and three Flux resource kinds.
+Temporary dependency waits during reconciliation are normal.
+
+MetalLB uses separate controller and speaker certificates issued by the
+cert-manager release in the MetalLB namespace. The monitors trust their
+CA and use the existing projected Prometheus token over verified HTTPS.
+Check certificate readiness before rolling MetalLB. Plan CA rotation before
+the ten-year root expires. After a CA change, reissue both leaf certificates
+and verify all speaker and controller targets. Do not bypass verification.
+
 For the initial Grafana login, use the admin account. On a trusted Mac,
 copy its password directly to the clipboard and clear it after use.
 

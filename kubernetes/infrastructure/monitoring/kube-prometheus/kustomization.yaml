@@ -9,3 +9,4 @@ resources:
   - release.yaml
   - pod-monitors.yaml
   - metallb-monitors.yaml
+  - dashboards
