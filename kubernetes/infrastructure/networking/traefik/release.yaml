@@ -1,0 +1,50 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: traefik
+  namespace: traefik
+spec:
+  interval: 30m
+  releaseName: traefik
+  chart:
+    spec:
+      chart: traefik
+      version: "43.3.1"
+      sourceRef:
+        kind: HelmRepository
+        name: traefik
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 2m
+  values:
+    deployment:
+      replicas: 2
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: traefik
+    api:
+      dashboard: false
+    ingressClass:
+      isDefaultClass: false
+      name: traefik
+    providers:
+      kubernetesCRD:
+        enabled: false
+      kubernetesIngress:
+        ingressClass: traefik
+    ports:
+      websecure:
+        enabled: false
+    service:
+      annotations:
+        metallb.io/address-pool: ingress
+      spec:
+        type: LoadBalancer
+        allocateLoadBalancerNodePorts: false

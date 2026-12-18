@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: lan-addresses
+    namespace: flux-system
+    labels:
+        reconcile.fluxcd.io/watch: Enabled
+type: Opaque
+data:
+    INGRESS_IP: ENC[AES256_GCM,data:YhN8MwOG9nGo3e4jUmUodQ==,iv:5UEOHiQXQSWJdiCwDSBDGnQME9eDc0hUpSX1bkyfBN4=,tag:K39SnZScfHdHCKSDDysn1w==,type:str]
+    SERVICE_RANGE: ENC[AES256_GCM,data:BFUi4dvS/l+iDZkOcBxyeiED8200QColnVjj2SLoGZNV7+tA,iv:MRS3Rd1Q0s4cE0dtkXrjSKmG2Gap6MqsKIv6uMnxgb0=,tag:vM73D1erlxhohwJYU7otsg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBPZHYzY2g4dzFWVC9BblJn
+            VmMyNGFZLzRnWmVlUHdsWC8rVzRvSm9SaEhjCnZ2dDRHYlkyVitNUzFCMS9hcmFw
+            aW9IdEV1b0NNVUlPNjBySzBMcHFQSU0KLS0tIExqOWQrTzVIMXJWald4RGJOOWV4
+            ektzZjJJcTNGWFN4QjRDbGhQUUZjbVkKsoTPiHtqvt68ZH4mKOGjx8WaEVAo1uBE
+            g+WA3WuZOOwbieTd/A1fJIwjSF4WzyQlaKQ8q4lppkhHWgVLjrHZZA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-18T01:17:26Z"
+    mac: ENC[AES256_GCM,data:pSADlcr9SDrE7InTk22F+eRNx0F30ZZ2SadaVm+L8T82mLOnt9T3lpVQcICYJsdzX9fCO6s0WdqvJ0DbiFhiJzb2MVrYFKihliEueQEUgGDwmazUR9pjkvv+9D3KfliRtIx5/sDduK/MKW/GGAxnvoJdhCjWdgPlxC2KUtp3gYA=,iv:DmJX1uoWDO8nfMZhz/TpnIjhCbXiqTadlzGabxdvj+E=,tag:WeYVpNJXAl2So+GI+fky0A==,type:str]
+    version: 3.13.3

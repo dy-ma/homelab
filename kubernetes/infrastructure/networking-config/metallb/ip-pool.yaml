@@ -1,0 +1,21 @@
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: ingress
+  namespace: metallb-system
+spec:
+  autoAssign: false
+  serviceAllocation:
+    namespaces:
+      - traefik
+  addresses:
+    - "${INGRESS_IP}/32"
+---
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: homelab
+  namespace: metallb-system
+spec:
+  addresses:
+    - "${SERVICE_RANGE}"

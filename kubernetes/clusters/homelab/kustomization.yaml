@@ -3,4 +3,6 @@ kind: Kustomization
 resources:
   - flux-system
   - infrastructure.yaml
+  - networking-config.yaml
+  - traefik.yaml
   - apps.yaml
