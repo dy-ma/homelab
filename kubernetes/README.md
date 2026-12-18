@@ -182,10 +182,28 @@ updating Authelia's `default_redirection_url`.
 ## Authelia and Grafana login
 
 Flux deploys one Authelia replica with a 1 GiB SQLite volume on local storage.
-A Recreate rollout avoids concurrent database writers. The session store is
-in memory. Pod replacement signs users out of Authelia. Protect the database
+A Recreate rollout avoids concurrent database writers. Protect the database
 and its encryption key together for recovery. Losing the volume can require
 MFA re-enrollment and relinking OIDC accounts.
+
+Ordinary sessions expire after 12 hours idle or 24 hours total. Remembered
+sessions can last 90 days. Use Remember me only on trusted devices. Keep
+the normal two-factor policies for the dashboard and Grafana.
+
+A Redis sidecar stores Authelia sessions on the separate 1 GiB
+`authelia-sessions` local claim. It starts before Authelia and uses a
+private Unix socket with TCP disabled. The existing SOPS-managed session
+key protects stored session values. Redis syncs its append-only file on
+each write. Its 32 MiB data limit uses no eviction. Check memory and disk
+space if writes fail. The pod and both volumes depend on one storage node.
+
+For verification, use `kubectl -n authelia exec deploy/authelia -c redis --
+redis-cli -s /run/redis/redis.sock INFO persistence` and check AOF status.
+Treat session data as sensitive and disposable. Never restore old session
+files during account recovery, as this could revive revoked sessions.
+Restoring accounts with an empty session store requires a fresh sign-in.
+To revert to in-memory sessions, remove the Redis settings, sidecar and
+mounts together. Keep the claim pending separate review.
 
 Grafana uses the authorization code flow with PKCE. Only the
 `grafana-viewers` group is authorized, with the Viewer role. Keep the local

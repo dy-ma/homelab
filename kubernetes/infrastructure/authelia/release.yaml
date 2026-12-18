@@ -76,11 +76,71 @@ spec:
           volumeMounts:
             - name: authelia
               mountPath: /config
+        # A native sidecar starts before Authelia and stops after it.
+        - name: redis
+          image: docker.io/library/redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+          restartPolicy: Always
+          command: ["redis-server"]
+          args:
+            - --port
+            - "0"
+            - --unixsocket
+            - /run/redis/redis.sock
+            - --unixsocketperm
+            - "600"
+            - --dir
+            - /data
+            - --save
+            - ""
+            - --appendonly
+            - "yes"
+            - --appendfsync
+            - always
+            - --auto-aof-rewrite-min-size
+            - 8mb
+            - --maxmemory
+            - 32mb
+            - --maxmemory-policy
+            - noeviction
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          startupProbe:
+            exec:
+              command: ["redis-cli", "-s", "/run/redis/redis.sock", "-e", "ping"]
+            periodSeconds: 2
+            failureThreshold: 45
+            timeoutSeconds: 2
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "-s", "/run/redis/redis.sock", "-e", "ping"]
+            periodSeconds: 10
+            timeoutSeconds: 2
+          volumeMounts:
+            - name: session-store
+              mountPath: /data
+            - name: redis-socket
+              mountPath: /run/redis
       resources:
         requests:
           cpu: 50m
           memory: 128Mi
       extraVolumes:
+        - name: session-store
+          persistentVolumeClaim:
+            claimName: authelia-sessions
+        - name: redis-socket
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
         - name: keys
           secret:
             secretName: authelia-secrets
@@ -94,6 +154,9 @@ spec:
             medium: Memory
             sizeLimit: 16Mi
       extraVolumeMounts:
+        - name: redis-socket
+          mountPath: /run/redis
+          readOnly: true
         - name: keys
           mountPath: /secrets
           readOnly: true

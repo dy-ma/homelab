@@ -5,6 +5,7 @@ resources:
   - repository.yaml
   - secrets.sops.yaml
   - smtp.sops.yaml
+  - sessions-pvc.yaml
   - release.yaml
   - ingress.yaml
   - middleware.yaml

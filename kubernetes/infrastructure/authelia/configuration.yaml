@@ -32,6 +32,12 @@ access_control:
       policy: two_factor
 session:
   secret: '{{ secret "/secrets/session" }}'
+  inactivity: 12h
+  expiration: 24h
+  remember_me: 90d
+  redis:
+    host: /run/redis/redis.sock
+    port: 0
   cookies:
     - domain: "${LAB_DOMAIN}"
       authelia_url: "https://auth.${LAB_DOMAIN}"
