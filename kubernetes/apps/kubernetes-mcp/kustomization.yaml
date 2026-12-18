@@ -4,6 +4,7 @@ namespace: kubernetes-mcp
 resources:
   - namespace.yaml
   - rbac.yaml
+  - tunnel.sops.yaml
   - deployment.yaml
 configMapGenerator:
   - name: kubernetes-mcp-config

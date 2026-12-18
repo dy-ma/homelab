@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: kubernetes-mcp-tunnel
+    namespace: kubernetes-mcp
+type: Opaque
+data:
+    tunnel-id: ENC[AES256_GCM,data:Zk2bILjIAcWeaCr+10lDGBTiZkUmGhlv6bsDgS0mw30lzAXSJXhmBVTPuRy6t3W3o5jz5g==,iv:aXNxZwEWEsF1dRn26fIihpZnkT4iD2Ar10KhrQnExmI=,tag:PjhGC/wJk8pf5roSpZ586Q==,type:str]
+    api-key: ENC[AES256_GCM,data:RJbS0Q9pAs4JDEg5MLUfJb0iixrzey1zTZiEKquPrCBSi0N1vPEJKIm5eryo8nPa+bCpYzrfh2L5Sh7kse+V1amvKUKsUVQLBb6XCglXnXDygQPRPFyMwIZkBaMkg4PsE/L+6UN7IsfFOkSNlvdvGZdngT0l8m5DtnDEIEVoszTk81LOUDpOeSo5DgVJdPx1tRvl7BmAsMT1RP4OZCN8n3NsoY5bxsZvxEZ8If9c3e6S8WExBZZm3di6iFcofVXB631lvCHNVg5R11WNB+XLBZiabTpGsAg+6HnILA==,iv:khmmM+ob5VXVoGgxBFJnT3hmJmwBWPiAGeCRyYEvFVM=,tag:ILKSLYO30Gb8kAKN28E0oA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBQbnFIYlNla3l6dUE1VEN3
+            U2RNREVsb3JsRjJ6N1pWSWZaNVJQRzdkWWc4CkFkMlpuZEVGTkFwSVJIeGQzVkZG
+            UDNDWVlKWGNqb29KZFE0YTBLZHFEOHMKLS0tIDlwT3JlbjlwSGhZT1gzVDNlUzZx
+            eTdCZElDZnpqRHdCV3pPbWZUUUxEeDQKc/5CKPT+jFC86AJnr6Opn92rCCYzjESU
+            Pay/n5RmKWlG4o80bQOSP9OggchidaUTx/rJjQ3wooouNy6cXvsK2A==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-18T08:36:59Z"
+    mac: ENC[AES256_GCM,data:5S5UmTQ2Wpc6yADbZ0snEmjW2NpH8tHaQo7pWWr4oHIHPSeQo5a+qs/+MfZaQKYuwIvFVje/hS7DrHh2gmyq+WOWZioSuoa9R9jdqttF/OO1M1Elrw7nvluyuSNizpBkWfowT4DIe4MwHZEF9zc5xyx+InGvzceOqG5dioSQwxE=,iv:cgw6YI8hSKg2/YM3g134HHOeJVHZbLIeHULyRIwg9js=,tag:o0WLoXwd/Hnr1fA02YRotw==,type:str]
+    version: 3.13.3

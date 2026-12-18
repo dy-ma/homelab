@@ -20,8 +20,14 @@ identity goes into the cluster.
 ## Kubernetes MCP
 
 Flux deploys [Kubernetes MCP](apps/kubernetes-mcp/) with a pod-local
-Streamable HTTP endpoint. There is no Service, Ingress or tunnel. From
-a trusted machine, verify the context and keep this command running only
+Streamable HTTP endpoint. An outbound [OpenAI Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+sidecar forwards the main channel to the server on loopback. There is no
+Service or Ingress. The server uses one read-only Kubernetes identity for
+all callers. Limit tunnel use and plugin access to trusted users. Only the
+MCP container mounts the Kubernetes token. Only the sidecar gets the
+runtime key and tunnel ID from the SOPS-managed Secret.
+
+For direct testing from a trusted machine, verify the context and keep this command running only
 while using the endpoint. Any local process can use the forwarded port.
 
 ```sh
@@ -42,6 +48,17 @@ together on upgrades. Kubernetes list access can return full specs, and
 events may contain private data. Treat results as untrusted input. Keep
 Secrets, pod logs, exec, node proxy and writes out of the role. Check
 the six tools and the denied permissions again after updates.
+
+To check the tunnel, forward local port 18081 to pod port 8081 using
+the same command with `18081:8081`. Check `/readyz` and inspect
+`/health/control-plane` locally for recent successful polls. Verify tool
+discovery and a node query from the linked ChatGPT workspace separately.
+Keep health details private. The tunnel requires outbound HTTPS and a
+runtime key with Tunnels Read and Use. To rotate it, re-encrypt the
+Secret using the [SOPS runbook](../docs/runbooks/cluster-secrets.md)
+and change a pod template annotation in the same commit to reload the
+environment. Confirm polling before revoking the previous key. To cut
+off access immediately revoke the dedicated key in Platform settings.
 
 ## Dependency updates
 
