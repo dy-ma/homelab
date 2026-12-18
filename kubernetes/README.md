@@ -1,8 +1,9 @@
 # Kubernetes
 
 Flux reads the public repository over HTTPS every minute. The root
-Kustomization on main uses `./kubernetes/clusters/homelab`. The cluster
-holds no GitHub credentials. Review changes to main as cluster changes.
+Kustomization on main uses `./kubernetes/clusters/homelab`. Flux needs
+no GitHub credentials. The separate Renovate job uses its own GitHub App.
+Review changes to main as cluster changes.
 
 ## Deployments
 
@@ -15,6 +16,42 @@ readiness. Pruning is disabled, so review removals separately.
 Use the [SOPS runbook](../docs/runbooks/cluster-secrets.md) for encrypted
 Kubernetes Secrets. Keep both private keys out of Git. Only the Kubernetes
 identity goes into the cluster.
+
+## Dependency updates
+
+[Renovate](apps/renovate/) checks this repository every six hours at
+00:17, 06:17, 12:17 and 18:17 UTC when enabled. The [policy](../renovate.json)
+limits it to application and infrastructure manifests. The generated Flux
+controllers, Talos, encrypted inputs and commit-pinned storage provisioner
+are outside the update scope. Keep Authelia's server and init image in sync.
+The monitoring chart has a dedicated match for its templated HelmRelease.
+
+Use the GitHub Dependency Dashboard issue to request major update PRs.
+Patch and minor updates can open automatically, with at most three concurrent
+PRs. Automerge is disabled. Check release notes, chart and CRD changes and
+rendered manifests before merging. Then check Flux readiness and application
+health. A successful Renovate run says nothing about rollout health.
+
+The GitHub App is installed only on this repository. No webhook, callback,
+client secret or Kubernetes API token is needed. Only the init container
+mounts the SOPS-managed App key. It requests a repository-scoped installation
+token for the main container through an in-memory volume. For key rotation,
+generate a replacement on the same App and follow the [SOPS runbook](../docs/runbooks/cluster-secrets.md)
+with the existing Secret name and keys. Verify a run before revoking the old key.
+
+To pause scheduled runs, set `spec.suspend` to true on the CronJob in Git.
+For a preview, check the cluster context and run the following while no
+other job is active. This adds dry-run mode before creating the Job.
+
+```sh
+kubectl -n renovate create job --from=cronjob/renovate "preview-$(date +%s)" --dry-run=client -o json |
+  jq '(.spec.template.spec.containers[] | select(.name=="renovate").env) |=
+    (map(select(.name!="RENOVATE_DRY_RUN")) + [{"name":"RENOVATE_DRY_RUN","value":"full"}])' |
+  kubectl -n renovate create -f -
+```
+
+Check the installation scope, job status and issue permissions if updates
+stop. Never log credentials.
 
 ## Recovery
 

@@ -10,7 +10,7 @@ spec:
   startingDeadlineSeconds: 900
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 3
-  suspend: true
+  suspend: false
   jobTemplate:
     spec:
       backoffLimit: 0
@@ -71,8 +71,6 @@ spec:
                   value: /tmp
                 - name: RENOVATE_CONFIG_FILE
                   value: /config/config.cjs
-                - name: RENOVATE_DRY_RUN
-                  value: full
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
