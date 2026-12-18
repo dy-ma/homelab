@@ -90,6 +90,11 @@ spec:
       alertmanagerSpec:
         replicas: 1
     grafana:
+      # Private IP responses can be filtered by upstream DNS. Preserve TLS and SNI.
+      hostAliases:
+        - ip: "${INGRESS_IP}"
+          hostnames:
+            - "auth.${LAB_DOMAIN}"
       envValueFrom:
         GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
           secretKeyRef:
