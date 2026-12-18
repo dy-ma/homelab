@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: grafana-oidc
+    namespace: monitoring
+type: Opaque
+data:
+    client-secret: ENC[AES256_GCM,data:4rhhmeh9C23VwSO4L8Xdy2EyBhLCD/J8ElDZgUALIIKOPQizsoK5IciZFGtoHQ8Cie6mR0bkTku0KUlWIkzE30gHmoGsBgRtMJ+Fo+29bUooV8DUcvpp6g==,iv:OWg6flhsINdR0J59E8HMFMucatO0ONahD8ay8Sf02Hg=,tag:zRicobbXp7RQTR1qFc85UQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBQNG5zZkZOVEthem5GeTRM
+            OXQveWpBMk5Mck1aUDZTQy94QVRiL012b0cwCnVtUnJtQjlvM1gxTFB5SUJCcHQ3
+            cTBOUUdZVmNsU3BlTnllanByZ3ZEQW8KLS0tIG1KNE0rY3RhQXhxa1FodmVBMCtB
+            KzFyU2d1YUhBNjhFOURXalhyM2o4bkEKJsU8c5KrTEGIo5wk2J7hnkrquDPnLQvq
+            K9SmHrvwOGq6PXhhkSRGVuDzf6Jukmv1JzSn+OA6VgltUEy8XND/8g==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-18T03:06:14Z"
+    mac: ENC[AES256_GCM,data:f9hoQGDB3AWYfxrZbByg4BBJmKpDECcHQ2TmQhnF4VPUNtzO48T5H1wHWSO6shYi8EDiE6Uky3MCk4/HSmPgIRQUnc/bd5JIlj6yWDubVqbvdYYrbQmLhgzRUwmlzIFL3DBktD37XtynC4zHmmB9nsXlOpINpCV3CZqO28ZFT/U=,iv:Gi76vCdKbkxHQtnw7xMTmZaCIsNmPqm7Xd2EWUmUO28=,tag:g0GKamMj3C65rVxpPqVY2w==,type:str]
+    version: 3.13.3

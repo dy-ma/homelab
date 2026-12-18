@@ -132,3 +132,37 @@ flux get kustomizations
 kubectl -n monitoring get pods,pvc,ingress
 kubectl -n monitoring port-forward service/monitoring-kube-prometheus-prometheus 9090:9090
 ```
+
+## Authelia and Grafana login
+
+Flux deploys one Authelia replica with a 1 GiB SQLite volume on local storage.
+A Recreate rollout avoids concurrent database writers. The session store is
+in memory. Pod replacement signs users out of Authelia. Protect the database
+and its encryption key together for recovery. Losing the volume can require
+MFA re-enrollment and relinking OIDC accounts.
+
+Grafana uses the authorization code flow with PKCE. Only the
+`grafana-viewers` group is authorized, with the Viewer role. Keep the local
+Grafana administrator for recovery. Grafana's local database is ephemeral.
+The encrypted client secret lives in monitoring. Its Argon2id digest lives
+in the separate Authelia Secret. Rotate both together and roll both pods.
+
+The user file is a read-only Secret. Change password hashes and group
+assignments through SOPS, then restart Authelia to load changed secrets.
+Browser password changes and resets are disabled. The filesystem notifier
+is intended for one administrator. While enrolling a passkey or TOTP in the
+portal at `auth.${LAB_DOMAIN}`, request a verification code. On the trusted
+Mac run `scripts/authelia-enrollment-code.sh` within five minutes. The
+helper copies the code to the clipboard. Clear it after use. The notification
+is held in a memory-backed temporary directory. Configure SMTP and real
+recipient addresses before extending self-service enrollment to others.
+
+Grafana uses its own OIDC client. For a future app requiring a proxy login,
+add an explicit access rule and opt its Traefik ingress into
+`authelia-forward-auth@kubernetescrd`. Unlisted hosts default to deny.
+Keep all applications under the shared session cookie domain trusted.
+
+The Authelia chart references a remote JSON schema unsupported by Flux's
+Helm version. Validate with a local Helm version that resolves that schema
+before changing chart versions or values. Use only the public values from
+the HelmRelease for this check. The cluster still validates API objects.
