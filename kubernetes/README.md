@@ -148,8 +148,12 @@ The encrypted client secret lives in monitoring. Its Argon2id digest lives
 in the separate Authelia Secret. Rotate both together and roll both pods.
 
 Signed-in users can change passwords under **Settings → Security** at
-`auth.${LAB_DOMAIN}/settings/security`. Forgotten-password resets are
-disabled. The live user directory, including salted Argon2id hashes and
+`auth.${LAB_DOMAIN}/settings/security`. Signed-out users can request a
+password reset at `auth.${LAB_DOMAIN}/reset-password/step1`. The link sent
+to the account email expires after five minutes. The separate signing key
+is stored as `reset-jwt` in the SOPS-encrypted `authelia-secrets` Secret.
+
+The live user directory, including salted Argon2id hashes and
 group assignments, is `/config/identity/users.yaml` on the same volume as
 `/config/db.sqlite3`. Flux manages the service and keys. Never reseed
 accounts from Git or roll back to an old password hash.
@@ -163,8 +167,8 @@ destination address in Cloudflare before using it in the user file. The
 startup check recipient does not override per-user delivery.
 
 Use the code sent to the account inbox when prompted. The clipboard helper
-only applies to the previous filesystem notifier. Email-based password
-recovery is still disabled. Avoid restoring an older snapshot over newer
+only applies to the previous filesystem notifier.
+Avoid restoring an older snapshot over newer
 credentials or MFA enrollments just to change a delivery address.
 
 ### Account backups

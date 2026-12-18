@@ -4,9 +4,14 @@ server:
     authz:
       forward-auth:
         implementation: ForwardAuth
+identity_validation:
+  reset_password:
+    jwt_secret: '{{ secret "/secrets/reset-jwt" }}'
+    jwt_lifespan: 5m
+
 authentication_backend:
   password_reset:
-    disable: true
+    disable: false
   password_change:
     disable: false
   file:
