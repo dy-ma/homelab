@@ -147,15 +147,42 @@ Grafana administrator for recovery. Grafana's local database is ephemeral.
 The encrypted client secret lives in monitoring. Its Argon2id digest lives
 in the separate Authelia Secret. Rotate both together and roll both pods.
 
-The user file is a read-only Secret. Change password hashes and group
-assignments through SOPS, then restart Authelia to load changed secrets.
-Browser password changes and resets are disabled. The filesystem notifier
-is intended for one administrator. While enrolling a passkey or TOTP in the
-portal at `auth.${LAB_DOMAIN}`, request a verification code. On the trusted
-Mac run `scripts/authelia-enrollment-code.sh` within five minutes. The
-helper copies the code to the clipboard. Clear it after use. The notification
-is held in a memory-backed temporary directory. Configure SMTP and real
-recipient addresses before extending self-service enrollment to others.
+Signed-in users can change passwords under **Settings → Security** at
+`auth.${LAB_DOMAIN}/settings/security`. Forgotten-password resets are
+disabled. The live user directory, including salted Argon2id hashes and
+group assignments, is `/config/identity/users.yaml` on the same volume as
+`/config/db.sqlite3`. Flux manages the service and keys. Never reseed
+accounts from Git or roll back to an old password hash.
+
+The filesystem notifier is for one administrator. When prompted for a
+verification code during enrollment or a settings change, request the
+code and run `scripts/authelia-enrollment-code.sh` on the trusted Mac
+within five minutes. The helper copies the code to the clipboard. Clear it
+after use. Configure SMTP with real addresses before inviting other users.
+
+### Account backups
+
+Run `scripts/authelia-backup.py` on the trusted Mac after password, user
+or MFA changes. Backups are on demand. The script requires Python 3,
+kubectl, age and age-keygen. It uses the homelab admin context and a
+temporary read-only helper pod for a consistent SQLite backup. It checks
+database integrity, verifies the user file did not change mid-backup, and
+tests decryption before saving to `~/.local/share/homelab/authelia-backups/`.
+
+Keep the separate `~/.config/homelab/authelia-backup.agekey` identity and
+Kubernetes SOPS identity securely backed up off the laptop. The archive
+includes only `users.yaml` and `db.sqlite3`. Preserve the matching Authelia
+storage encryption key in the encrypted Kubernetes Secret. On a new
+installation create a dedicated age identity with age-keygen for backups.
+Never replace an existing key or store private identities in Git.
+
+For recovery, stop the writer and prevent Flux from starting it during
+restore. Decrypt a verified archive privately and restore both files to
+the paths above as UID/GID 1000 with mode 0600, using a 0700 identity
+directory. Do not mix in stale SQLite journal or WAL files. Restore the
+matching Secret before resuming Flux. The init container blocks startup
+if either file is missing. Verify login and MFA after restoring. Review
+passwords and enrolled devices for changes since the snapshot.
 
 Grafana uses its own OIDC client. For a future app requiring a proxy login,
 add an explicit access rule and opt its Traefik ingress into

@@ -60,10 +60,14 @@ spec:
           command: ["/bin/sh", "-ec"]
           args:
             - |
-              test -s /config/identity/users.yaml && test -w /config/identity/users.yaml || {
-                echo "Restore the writable Authelia user file before starting." >&2
+              test -s /config/identity/users.yaml && test -s /config/db.sqlite3 || {
+                echo "Restore the Authelia user file and SQLite database before starting." >&2
                 exit 1
               }
+              # Kubelet may add group access when it applies fsGroup.
+              chmod 700 /config/identity
+              chmod 600 /config/identity/users.yaml /config/db.sqlite3
+              test -w /config/identity/users.yaml
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

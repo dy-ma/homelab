@@ -4,7 +4,7 @@ set -euo pipefail
 set +x
 command -v pbcopy >/dev/null || { echo "Requires macOS pbcopy." >&2; exit 1; }
 code=$(
-  kubectl --context=admin@homelab -n authelia exec deploy/authelia -- cat /tmp/notification.txt |
+  kubectl --context=admin@homelab -n authelia exec deploy/authelia -c authelia -- cat /tmp/notification.txt |
     awk '/^A ONE-TIME CODE HAS BEEN GENERATED/ { notice=1; next }
          notice && /^--------/ { body=1; next }
          body && NF { if (length($0)==8 && $0 ~ /^[[:alnum:]]+$/) print; exit }'
