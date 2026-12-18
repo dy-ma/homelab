@@ -154,11 +154,18 @@ group assignments, is `/config/identity/users.yaml` on the same volume as
 `/config/db.sqlite3`. Flux manages the service and keys. Never reseed
 accounts from Git or roll back to an old password hash.
 
-The filesystem notifier is for one administrator. When prompted for a
-verification code during enrollment or a settings change, request the
-code and run `scripts/authelia-enrollment-code.sh` on the trusted Mac
-within five minutes. The helper copies the code to the clipboard. Clear it
-after use. Configure SMTP with real addresses before inviting other users.
+Authelia sends verification codes and account notifications using Cloudflare
+Email Sending with implicit TLS on port 465. Use a dedicated Email Sending
+token. Keep the token, sender address and startup check recipient in the
+SOPS-encrypted `authelia-smtp` Secret. Restart Authelia after rotating it.
+The startup check requires SMTP connectivity. On the free plan verify each
+destination address in Cloudflare before using it in the user file. The
+startup check recipient does not override per-user delivery.
+
+Use the code sent to the account inbox when prompted. The clipboard helper
+only applies to the previous filesystem notifier. Email-based password
+recovery is still disabled. Avoid restoring an older snapshot over newer
+credentials or MFA enrollments just to change a delivery address.
 
 ### Account backups
 

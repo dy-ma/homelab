@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: authelia-smtp
+    namespace: authelia
+type: Opaque
+data:
+    token: ENC[AES256_GCM,data:GjUy4v9zMeIFVDH64ULutjmhJVVLdYPeo9OvIKIE72nrwRw4EY0geKWyaD/1alHPjUg4hTh3Yj+tmvaxImSkY+vJNKXj6fKg,iv:lxWBQft7z/PhtqZWw9d7YHwN5uag8/5UA03FUMtzmKE=,tag:aJcI5fquSvlDsQR5pU8Kfg==,type:str]
+    recipient: ENC[AES256_GCM,data:XBgkAv0lZXFlzNmuS9+OD3zMm58JTrVKqkN3VA==,iv:ePMTWZ+qTXkZ5viU8OxZhBZvdgHHBTbYiSgBzX9/Gc0=,tag:gjgK5NN6tz6vKbINV96GDw==,type:str]
+    sender: ENC[AES256_GCM,data:H9NP3caF2T7gUdgrBqEQbj4Bk6B4V+kM,iv:I4G1vOoS0c2pSbvbUetwvuCP4L9/TLmBNzN+bBzxrMg=,tag:Ir+tuw0CUm3+bh4l/EHs0g==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBlRERKMGI2TDVDWkVqNXVT
+            NDE3d2RtTHlTZlkzTSsyTHcybXFBYW9XdmxBCjJrQXFlQUNaMWw3T3diRVVldVgz
+            clo1b0lVR2pOYjQ1K0l2MWlIcmpKSG8KLS0tIHl2Z0lIdVRuV0lvZ3RRbVdMeVBY
+            T0FPT2FzYy9ScnRUQU9RMDg1RDdvOUEK6+VQIEr+uJI5EKI+AMZaP72ajZp1hfk7
+            psVcfRw5qIEZwhQJv273TykZ37EB7s+JineQiAnNJnPXW+vHYQNxVQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-18T03:56:55Z"
+    mac: ENC[AES256_GCM,data:5SNjaDKFX4g6GsvGLD0EUSygDljrwUgpzFCi9GKQ0hlkPCV1aBsdPlg7mxkwphWdz+UuUOvIVp0bakEXpYI3L2ROXMSzKARz2ljR5RoV0jfB6BzldziZWYFFh6v1rG71gH93a/araatqPuXPSWZAHtpZBEFfo1kCFX2RRgdqcEA=,iv:/KViTScjFE3aNEimJDw+MGmGaafiHXaG4TRpGIr/jxo=,tag:5W2HIiM9x+TeNM4/D5OaaA==,type:str]
+    version: 3.13.3

@@ -85,6 +85,10 @@ spec:
           secret:
             secretName: authelia-secrets
             defaultMode: 288
+        - name: smtp
+          secret:
+            secretName: authelia-smtp
+            defaultMode: 288
         - name: tmp
           emptyDir:
             medium: Memory
@@ -92,6 +96,9 @@ spec:
       extraVolumeMounts:
         - name: keys
           mountPath: /secrets
+          readOnly: true
+        - name: smtp
+          mountPath: /smtp
           readOnly: true
         - name: tmp
           mountPath: /tmp

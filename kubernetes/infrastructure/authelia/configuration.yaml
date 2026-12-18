@@ -32,10 +32,16 @@ storage:
   encryption_key: '{{ secret "/secrets/storage" }}'
   local:
     path: /config/db.sqlite3
-# Private bootstrap inbox. No SMTP account is required.
 notifier:
-  filesystem:
-    filename: /tmp/notification.txt
+  smtp:
+    address: submissions://smtp.mx.cloudflare.net:465
+    timeout: 15s
+    username: api_token
+    password: '{{ secret "/smtp/token" }}'
+    sender: 'Authelia <{{ secret "/smtp/sender" }}>'
+    startup_check_address: '{{ secret "/smtp/recipient" }}'
+    tls:
+      server_name: smtp.mx.cloudflare.net
 totp:
   issuer: "auth.${LAB_DOMAIN}"
 webauthn:
