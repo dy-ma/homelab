@@ -1,4 +1,4 @@
-theme: auto
+theme: oled
 server:
   endpoints:
     authz:
