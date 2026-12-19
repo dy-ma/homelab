@@ -17,6 +17,12 @@ Use the [SOPS runbook](../docs/runbooks/cluster-secrets.md) for encrypted
 Kubernetes Secrets. Keep both private keys out of Git. Only the Kubernetes
 identity goes into the cluster.
 
+## Miso
+
+The [Miso runbook](apps/miso/) covers offline engine checks, the Lichess
+bot credential and activation. The app is outside the active Flux resource
+list until its release and account are ready.
+
 ## Kubernetes MCP
 
 Flux deploys [Kubernetes MCP](apps/kubernetes-mcp/) with a pod-local

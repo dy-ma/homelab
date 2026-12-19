@@ -1,9 +1,15 @@
 # Current state
 
-Last updated 2026-12-15. This is a public operational summary. Keep private
+Last updated 2026-12-18. This is a public operational summary. Keep private
 diagnostics, user reports and incident timelines in ignored local storage.
 
 ## Talos and Kubernetes
+
+- Staged [Miso](../kubernetes/apps/miso/) outside the active apps list.
+  Offline builds and schema checks passed. The bridge started the local
+  engine and received a legal opening move, then the engine repeated
+  White's move as Black. Await a verified release, a full timed game and
+  a SOPS-encrypted bot credential before activation. No live changes.
 
 - The original Talos secrets bundle and hostname patch are encrypted with
   SOPS. The control-plane scheduling patch is public. Both patches passed
