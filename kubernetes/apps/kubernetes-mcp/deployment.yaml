@@ -130,6 +130,9 @@ spec:
                   key: api-key
             - name: MCP_SERVER_URL
               value: http://127.0.0.1:8082/mcp
+            # Both backends use their own credentials. The gateway has no OAuth issuer.
+            - name: MCP_OAUTH_DISCOVERY
+              value: disabled
             - name: MCP_STARTUP_WAIT_TIMEOUT
               value: 60s
             - name: HEALTH_LISTEN_ADDR
