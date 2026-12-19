@@ -19,5 +19,7 @@ spec:
     substituteFrom:
       - kind: Secret
         name: lab-domain
+      - kind: Secret
+        name: lan-addresses
   dependsOn:
     - name: traefik

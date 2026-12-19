@@ -1,0 +1,41 @@
+config:
+  adminAddr: "off"
+  statsAddr: "off"
+  readinessAddr: 127.0.0.1:8083
+  workerThreads: "2"
+  logging:
+    level: warn
+    filter: "false"
+gateways:
+  private:
+    bindAddress: 127.0.0.1
+    port: 8082
+mcp:
+  gateways: private
+  statefulMode: stateless
+  # Preserve the tool names already registered in ChatGPT.
+  prefixMode: never
+  dnsRebindingProtection: true
+  server:
+    title: Homelab
+  policies:
+    mcpAuthorization:
+      rules:
+        - allow: >-
+            mcp.tool.target == "kubernetes" && mcp.tool.name in [
+              "resources_list", "pods_list", "pods_list_in_namespace",
+              "events_list", "nodes_top", "pods_top"
+            ]
+        - allow: >-
+            mcp.tool.target == "grafana" && mcp.tool.name in [
+              "search_dashboards", "get_dashboard_summary", "get_dashboard_panel_queries",
+              "list_datasources", "list_prometheus_metric_names", "list_prometheus_label_names",
+              "list_prometheus_label_values", "query_prometheus", "generate_deeplink"
+            ]
+  targets:
+    - name: kubernetes
+      mcp:
+        host: http://127.0.0.1:8080/mcp
+    - name: grafana
+      mcp:
+        host: http://127.0.0.1:8000/mcp

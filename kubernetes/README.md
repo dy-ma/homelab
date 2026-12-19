@@ -19,35 +19,53 @@ identity goes into the cluster.
 
 ## Kubernetes MCP
 
-Flux deploys [Kubernetes MCP](apps/kubernetes-mcp/) with a pod-local
-Streamable HTTP endpoint. An outbound [OpenAI Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
-sidecar forwards the main channel to the server on loopback. There is no
-Service or Ingress. The server uses one read-only Kubernetes identity for
-all callers. Limit tunnel use and plugin access to trusted users. Only the
-MCP container mounts the Kubernetes token. Only the sidecar gets the
-runtime key and tunnel ID from the SOPS-managed Secret.
+The [homelab MCP deployment](apps/kubernetes-mcp/) runs Kubernetes MCP,
+Grafana MCP, agentgateway and one outbound [OpenAI Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels).
+The tunnel's main channel reaches the [gateway](apps/kubernetes-mcp/gateway.yaml)
+on pod loopback. All callers have the same read access to both systems.
+Restrict the tunnel and plugin to trusted users. There is no MCP Service or
+Ingress. Each backend mounts its own credential. Only the tunnel client
+receives the tunnel ID and runtime key. The gateway receives neither.
 
-For direct testing from a trusted machine, verify the context and keep this command running only
+For direct testing on a trusted machine, keep this command running only
 while using the endpoint. Any local process can use the forwarded port.
 
 ```sh
 kubectl config current-context
-kubectl -n kubernetes-mcp port-forward --address 127.0.0.1 deployment/kubernetes-mcp 18080:8080
+kubectl -n kubernetes-mcp port-forward --address 127.0.0.1 deployment/kubernetes-mcp 8082:8082
 ```
 
-Connect an MCP client to `http://127.0.0.1:18080/mcp`. Check
-`http://127.0.0.1:18080/healthz` for server availability. Use
+Connect an MCP client to `http://127.0.0.1:8082/mcp`. Use this exact host
+and port because Grafana MCP checks the forwarded Host header. Use
 `resources_list` for Nodes, workloads and Flux readiness, `pods_list`
 or `pods_list_in_namespace` for pod state, `events_list` for warnings,
 and `nodes_top` or `pods_top` for CPU and memory. Stop forwarding with
 Ctrl+C. Port forwarding requires separate permissions from the caller.
 
-The server uses its own projected service account token. Review the
+Kubernetes MCP uses its own projected service account token. Review the
 [role](apps/kubernetes-mcp/rbac.yaml) and [tool list](apps/kubernetes-mcp/config.toml)
 together on upgrades. Kubernetes list access can return full specs, and
 events may contain private data. Treat results as untrusted input. Keep
 Secrets, pod logs, exec, node proxy and writes out of the role. Check
-the six tools and the denied permissions again after updates.
+the six Kubernetes tools and denied permissions again after updates.
+
+Grafana MCP uses verified HTTPS through the private ingress, with the
+same host alias pattern as Grafana's login flow. The apps layer reads
+`INGRESS_IP` from the existing LAN substitution Secret. A dedicated Viewer
+token, read-only server mode and gateway allowlist limit the nine Grafana
+tools to dashboard lookup, links, data source discovery and Prometheus
+queries. Keep tool names unique. After an update, refresh the existing
+ChatGPT plugin and verify `nodes_top`, `search_dashboards` and a range
+query for `count(up == 1)` on the same connection.
+
+Replacing the ephemeral Grafana pod removes its local service accounts.
+If Grafana calls return 401, confirm the account is missing. From the repo
+root on the trusted admin machine, run `python3 scripts/grafana-mcp-viewer.py`.
+It uses the homelab context and a temporary port-forward, refuses to replace
+an existing account and writes only a verified SOPS-encrypted Viewer token.
+Review, scan and publish just the updated
+[`grafana.sops.yaml`](apps/kubernetes-mcp/grafana.sops.yaml). The server
+rereads the mounted token on requests. Verify a dashboard query after sync.
 
 To check the tunnel, forward local port 18081 to pod port 8081 using
 the same command with `18081:8081`. Check `/readyz` and inspect
