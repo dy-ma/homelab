@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: miso
+  namespace: miso
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: miso
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: miso
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 480
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: install-engine
+          # Replace with a verified release tag and index digest before activation.
+          image: ghcr.io/paroxysmic/miso:pending-release
+          command: ["cp", "/usr/local/bin/miso", "/engines/miso"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+          volumeMounts:
+            - name: engines
+              mountPath: /engines
+      containers:
+        - name: lichess-bot
+          image: ghcr.io/lichess-bot-devs/lichess-bot:2026.12.11.1-alpine@sha256:982a5e3c6a48f79e7c5506ddc79ed5653cfbd7b00841240696778bead3af06a7
+          # Run Python as PID 1 so it can receive the bridge's graceful stop signal.
+          command: ["python", "-u", "lichess-bot.py", "--disable_auto_logging"]
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - |
+                    kill -INT 1
+                    while kill -0 1 2>/dev/null; do sleep 1; done
+          env:
+            - name: LICHESS_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: miso-credentials
+                  key: token
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 500m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          volumeMounts:
+            - name: engines
+              mountPath: /engines
+              readOnly: true
+            - name: config
+              mountPath: /lichess-bot/config
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: engines
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: config
+          configMap:
+            name: miso-config
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
