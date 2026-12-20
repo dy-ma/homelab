@@ -9,3 +9,4 @@ resources:
   - certificates.yaml
   - monitoring.yaml
   - authelia.yaml
+  - trivy.yaml
