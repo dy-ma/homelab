@@ -1,10 +1,19 @@
 # Current state
 
-Last updated 2026-12-15. This is a public operational summary. Keep private
+Last updated 2026-12-20. This is a public operational summary. Keep private
 diagnostics, user reports and incident timelines in ignored local storage.
 
 ## Talos and Kubernetes
 
+- Routine Renovate updates with timestamps now wait three days. Automerge
+  stays disabled. The [validation workflow](../.github/workflows/validate.yaml)
+  passed on main. Both existing dependency proposals passed local rendering
+  and schema checks. Review runtime impact separately.
+- Trivy Operator scans workload images with namespace-scoped scan jobs and
+  reports fixable findings. Verified restricted access, token-free scan pods,
+  report generation, a working Prometheus scrape and the grouped critical
+  alert rule. Initial coverage is still building. No test notification was sent.
+  See the [scan notes](../kubernetes/README.md#image-vulnerability-reports).
 - The original Talos secrets bundle and hostname patch are encrypted with
   SOPS. The control-plane scheduling patch is public. Both patches passed
   offline checks. The imported identity matched the local machine and client

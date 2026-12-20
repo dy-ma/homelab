@@ -93,6 +93,29 @@ PRs. Automerge is disabled. Check release notes, chart and CRD changes and
 rendered manifests before merging. Then check Flux readiness and application
 health. A successful Renovate run says nothing about rollout health.
 
+Routine updates with release timestamps wait at least three days. Unknown
+timestamps are allowed so unsupported registries stay visible. Renovate
+vulnerability alerts bypass the delay, but depend on supported GitHub alerts
+and App permissions. Never assume an urgent chart or image fix will be
+recognized. For an affected deployment, open a targeted PR immediately,
+check the upstream advisory and rendered diff, then verify the running image
+and its next scan. No automatic merge or direct remediation is enabled.
+
+The [read-only workflow](../.github/workflows/validate.yaml) runs on PRs
+to main and relevant pushes. It builds the active Flux layers, renders Helm
+charts with synthetic addresses and a dummy storage hostname, and checks
+native Kubernetes schemas and the OpenAPI schemas from served CRDs. The PR
+job summary lists resource and field changes. Secret bodies are omitted.
+Review chart hooks, CRD changes, security permissions and upstream migration
+notes separately. This check uses no cluster credentials, performs no admission
+or runtime testing, and only flags selected deprecated APIs. Request a focused
+Codex review on high-risk changes when GitHub code review is enabled.
+
+Run `python3 scripts/validate-cluster.py` from the root with the workflow's
+Python, PyYAML, kubectl, Helm and kubeconform versions. Set `COMPARE_BASE` to
+a separate local checkout for a comparison. Use a disposable runner for
+untrusted changes. Chart and schema downloads require internet access.
+
 The GitHub App is installed only on this repository. No webhook, callback,
 client secret or Kubernetes API token is needed. Only the init container
 mounts the SOPS-managed App key. It requests a repository-scoped installation
@@ -243,6 +266,34 @@ flux get kustomizations
 kubectl -n monitoring get pods,pvc,ingress
 kubectl -n monitoring port-forward service/monitoring-kube-prometheus-prometheus 9090:9090
 ```
+
+### Image vulnerability reports
+
+The [Trivy layer](infrastructure/monitoring/trivy/) waits for monitoring.
+It scans public workload images from registries and refreshes reports on
+a 24-hour TTL. It omits unfixed findings. A fixed package version does
+not guarantee an updated application image is available. Private images,
+unavailable registries, platform differences and failed jobs can leave gaps.
+An empty result alone does not establish a clean cluster.
+
+The operator reads workload specs and manages VulnerabilityReports across
+namespaces. Job writes, pod logs and Secret permissions stay in trivy-system.
+Scan pods have no API token or host mounts. Keep the namespace dedicated.
+On upgrades verify the post-rendered chart adds no cluster-wide Job writes,
+Secret or log access, node proxy or aggregated viewer permissions.
+
+Prometheus scrapes the operator with the no-auth scrape class. One grouped
+critical alert fires after 15 minutes of fixable critical findings. Check
+the reports privately for affected images and fixed versions. Avoid posting
+report bodies in GitHub issues or Discord.
+
+```sh
+kubectl --context admin@homelab -n trivy-system get deployment,jobs
+kubectl --context admin@homelab get vulnerabilityreports -A
+```
+
+In Grafana Explore, query `trivy_image_vulnerabilities{severity="Critical"} > 0`.
+Confirm the target is up and reports are current before interpreting a recovery.
 
 ### Discord alerts
 
