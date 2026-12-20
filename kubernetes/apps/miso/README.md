@@ -12,6 +12,10 @@ permissions or persistent storage is required.
 
 ## Before enabling
 
+The local engine test produced a legal opening move, then Miso repeated
+White's move as Black. Keep the bot disabled until a release passes the
+move sequence check and a full timed game.
+
 1. Wait for a release of [Miso](https://github.com/paroxysmic/miso) with
    working move history, search and clock handling. Check anonymous pull
    access and inspect the release with
