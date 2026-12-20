@@ -2,7 +2,7 @@
 
 This is a public repository. Keep personal information, private incident notes,
 device details and raw logs in ignored local storage such as `reports/history/`.
-Publish only a sanitized operational summary.
+Keep public documentation free of sensitive details.
 
 ## Cluster and laptop work
 
@@ -17,15 +17,14 @@ Publish only a sanitized operational summary.
 
 ## General operations
 
-- Read `reports/current-state.md` before investigating or changing the system.
+- Read the relevant runbooks and service documentation before making changes.
 - Keep Mac credentials outside Git and reference their locations.
 - Preserve manual changes until their purpose is understood.
 - Prefer idempotent scripts and declarative configuration.
 - Validate configuration before restarting services.
-- Record material changes, verification results, and unresolved issues in
-  `reports/current-state.md`.
-- Store timestamped automated reports in `reports/history/`; these are local and
-  ignored by Git unless intentionally promoted into documentation.
+- When setup, operation or recovery changes, update the relevant guide in
+  `docs/` or the service README.
+- Keep generated reports local in the Git-ignored `reports/history/` directory.
 - Destructive storage, media-library, networking, or access-control actions
   require explicit user approval.
 - On `dylmini`, run `scripts/homelab-status.sh` for the quick cross-service summary before

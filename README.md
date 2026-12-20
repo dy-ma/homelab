@@ -19,7 +19,7 @@ keys, raw credentials and rendered machine configs outside the checkout.
 - `dotfiles/` — portable user configuration linked into the home directory
 - `inventory/` — hosts, storage, network, and service inventory
 - `docs/runbooks/` — setup, maintenance, failure, and recovery procedures
-- `reports/` — current agent handoff plus historical health reports
+- `reports/history/` — local health reports ignored by Git
 
 ## Rules
 
@@ -27,7 +27,6 @@ keys, raw credentials and rendered machine configs outside the checkout.
   Mac application credentials, private reports and generated media out of Git.
 - Commit `.example` files describing required secret names and locations.
 - Prefer reproducible configuration over undocumented manual changes.
-- Update `reports/current-state.md` after material operational changes.
 - Document recovery and rollback steps alongside each service.
 
 ## Deployment boundaries
