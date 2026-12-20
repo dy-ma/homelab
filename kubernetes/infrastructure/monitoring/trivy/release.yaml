@@ -42,6 +42,8 @@ spec:
     compliance:
       specs: []
     operator:
+      podLabels:
+        scanner-cache: memory
       accessGlobalSecretsAndServiceAccount: false
       vulnerabilityScannerEnabled: true
       sbomGenerationEnabled: false
@@ -79,6 +81,11 @@ spec:
       mode: Standalone
       storageClassEnabled: false
       ignoreUnfixed: true
+      # Containers in a scan Job share /tmp. Avoid an exclusive filesystem
+      # cache lock between concurrent image scans in the same pod.
+      configFile:
+        cache:
+          backend: memory
       timeout: 10m0s
       resources:
         requests:
