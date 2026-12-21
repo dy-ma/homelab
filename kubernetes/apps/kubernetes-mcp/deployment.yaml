@@ -13,9 +13,14 @@ spec:
         app: kubernetes-mcp
     spec:
       serviceAccountName: kubernetes-mcp
-      # Only the MCP container needs Kubernetes credentials.
+      # Only the Kubernetes backend needs API credentials.
       automountServiceAccountToken: false
       enableServiceLinks: false
+      # Preserve the private HTTPS hostname even when DNS filters LAN addresses.
+      hostAliases:
+        - ip: "${INGRESS_IP}"
+          hostnames:
+            - "grafana.${LAB_DOMAIN}"
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -31,10 +36,19 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          # Use the backend's curl to probe all three pod-local listeners.
           readinessProbe:
             exec:
-              command: ["/usr/bin/curl", "-fsS", "--max-time", "2", "http://127.0.0.1:8080/healthz"]
-            timeoutSeconds: 3
+              command:
+                - /usr/bin/curl
+                - -fsS
+                - --fail-early
+                - --max-time
+                - "2"
+                - http://127.0.0.1:8080/healthz
+                - http://127.0.0.1:8000/healthz
+                - http://127.0.0.1:8083/healthz/ready
+            timeoutSeconds: 7
             periodSeconds: 15
           resources:
             requests:
@@ -48,6 +62,58 @@ spec:
               readOnly: true
             - name: api-access
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+        - name: grafana-mcp
+          image: docker.io/grafana/mcp-grafana:2.10.0@sha256:9386f8f1779b6bdbe25e50b54754348bbea39f1e37894f4e1601c18e2cef983d
+          command: ["/app/mcp-grafana"]
+          args:
+            - --transport=streamable-http
+            - --address=127.0.0.1:8000
+            # The gateway preserves the original HTTP Host.
+            - --allowed-hosts=127.0.0.1:8082,127.0.0.1:8000
+            - --enabled-tools=search,dashboard,datasource,prometheus,navigation
+            - --disable-write
+            - --usage-stats=disabled
+            - --datasource-max-concurrent-queries=2
+            - --prometheus-guardrail-mode=enforce
+            - --prometheus-guardrail-max-range=336h
+          env:
+            - name: GRAFANA_URL
+              value: "https://grafana.${LAB_DOMAIN}"
+            - name: GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE
+              value: /var/run/grafana/token
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 192Mi
+          volumeMounts:
+            - name: viewer
+              mountPath: /var/run/grafana
+              readOnly: true
+        - name: gateway
+          image: cr.agentgateway.dev/agentgateway:v1.8.1@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
+          args: ["-f", "/etc/gateway/gateway.yaml"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 15m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: gateway
+              mountPath: /etc/gateway
               readOnly: true
         - name: tunnel-client
           image: ghcr.io/openai/tunnel-client:v0.0.23@sha256:6142bf2ce43d806076f2feaeb1517c526117febd68a6b458b7b9dc9d3225a1b7
@@ -63,7 +129,10 @@ spec:
                   name: kubernetes-mcp-tunnel
                   key: api-key
             - name: MCP_SERVER_URL
-              value: http://127.0.0.1:8080/mcp
+              value: http://127.0.0.1:8082/mcp
+            # Both backends use their own credentials. The gateway has no OAuth issuer.
+            - name: MCP_OAUTH_DISCOVERY
+              value: disabled
             - name: MCP_STARTUP_WAIT_TIMEOUT
               value: 60s
             - name: HEALTH_LISTEN_ADDR
@@ -91,6 +160,12 @@ spec:
             limits:
               memory: 192Mi
       volumes:
+        - name: viewer
+          secret:
+            secretName: grafana-mcp-viewer
+        - name: gateway
+          configMap:
+            name: homelab-mcp-gateway
         - name: config
           configMap:
             name: kubernetes-mcp-config

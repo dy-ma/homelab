@@ -1,0 +1,50 @@
+name: Validate homelab
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['kubernetes/**', 'scripts/validate-cluster.py', '.github/workflows/validate.yaml', 'renovate.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out PR base for comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .base
+          persist-credentials: false
+      - name: Install verified tools
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          download() {
+            curl --retry 3 --fail --silent --show-error --location "$1" -o "$2"
+            echo "$3  $2" | sha256sum --check
+          }
+          download https://dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl kubectl dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8
+          chmod +x kubectl
+          download https://get.helm.sh/helm-v3.22.2-linux-amd64.tar.gz helm.tgz ceb5ab7ba9f8e973a79c23fe68b5932dbf4f943cb2de0679aaf54e68794a9ffd
+          tar -xzf helm.tgz --strip-components=1 linux-amd64/helm
+          download https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz kubeconform.tgz 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+          tar -xzf kubeconform.tgz kubeconform
+          python3.12 -m venv validate
+          echo 'PyYAML==6.0.3 --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc' > requirements.txt
+          validate/bin/pip install --only-binary=:all: --require-hashes -r requirements.txt
+          echo "$PWD" >> "$GITHUB_PATH"
+          echo "$PWD/validate/bin" >> "$GITHUB_PATH"
+      - name: Render and validate Flux layers and compare resources
+        env:
+          COMPARE_BASE: ${{ github.event_name == 'pull_request' && '.base' || '' }}
+        run: python scripts/validate-cluster.py

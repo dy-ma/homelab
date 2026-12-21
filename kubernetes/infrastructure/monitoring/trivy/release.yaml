@@ -1,0 +1,96 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: trivy-operator
+  namespace: trivy-system
+spec:
+  interval: 30m
+  releaseName: trivy-operator
+  chart:
+    spec:
+      chart: trivy-operator
+      version: "0.39.0"
+      sourceRef:
+        kind: HelmRepository
+        name: aquasecurity
+  install:
+    crds: Create
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 2m
+  upgrade:
+    crds: CreateReplace
+  # The chart emits these even with rbac.create=false. Keep existing viewers'
+  # permissions unchanged and use only the explicit roles in rbac.yaml.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: ClusterRole
+              name: aggregate-.*-reports-view
+            patch: |-
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: ClusterRole
+              metadata:
+                name: unused
+              $patch: delete
+  values:
+    rbac:
+      create: false
+    serviceAccount:
+      name: trivy-operator
+    compliance:
+      specs: []
+    operator:
+      podLabels:
+        scanner-cache: memory
+      accessGlobalSecretsAndServiceAccount: false
+      vulnerabilityScannerEnabled: true
+      sbomGenerationEnabled: false
+      configAuditScannerEnabled: false
+      exposedSecretScannerEnabled: false
+      rbacAssessmentScannerEnabled: false
+      infraAssessmentScannerEnabled: false
+      clusterComplianceEnabled: false
+      scanJobsConcurrentLimit: 1
+      scanJobTimeout: 15m
+      scanJobsRetryDelay: 1m
+      scannerReportTTL: 24h
+      metricsFindingsEnabled: true
+      metricsVulnIdEnabled: false
+    podSecurityContext: &nonroot
+      runAsNonRoot: true
+      runAsUser: 10000
+      runAsGroup: 10000
+      fsGroup: 10000
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    trivyOperator:
+      scanJobsInSameNamespace: false
+      scanJobAutomountServiceAccountToken: false
+      useGCRServiceAccount: false
+      scanJobPodTemplatePodSecurityContext: *nonroot
+    trivy:
+      command: image
+      mode: Standalone
+      storageClassEnabled: false
+      ignoreUnfixed: true
+      # Containers in a scan Job share /tmp. Avoid an exclusive filesystem
+      # cache lock between concurrent image scans in the same pod.
+      configFile:
+        cache:
+          backend: memory
+      timeout: 10m0s
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          cpu: "1"
+          memory: 1Gi

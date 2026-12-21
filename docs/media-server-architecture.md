@@ -21,9 +21,7 @@ homelab/
 │       ├── README.md
 │       └── launchd/                  # host-specific agents and daemons
 ├── inventory/                        # hosts, storage, network, and service inventory
-├── reports/
-│   ├── current-state.md              # current agent handoff and known issues
-│   └── history/                      # ignored generated health reports
+├── reports/history/                  # local health reports ignored by Git
 ├── scripts/                          # bootstrap, diagnostics, backup, and recovery
 └── services/
     ├── README.md
@@ -221,14 +219,12 @@ state. Machine credentials such as Tailscale auth keys should be retrieved from
 Bitwarden or another designated secret store during provisioning; checked-in
 `.env.example` files document only the required variable names.
 
-## Operations and agent handoff
+## Operations
 
 - Services emit logs locally.
-- Routine health checks summarize current state into `reports/current-state.md`
-  and ignored timestamped files under `reports/history/`.
+- Keep saved health check results in `reports/history/`.
 - Hermes may handle routine checks, questions, and error-triggered notification.
-- Codex handles larger configuration changes, diagnosis, and remediation using
-  the repository and generated reports as shared context.
+- Codex uses service documentation and health checks for diagnosis and remediation.
 - Automatic remediation should begin with safe, bounded actions such as
   restarting a failed container. Storage, networking, media deletion, and
   access-control changes require explicit approval.

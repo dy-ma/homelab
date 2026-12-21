@@ -1,0 +1,39 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: trivy-operator
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  scrapeClass: no-auth
+  namespaceSelector:
+    matchNames: [trivy-system]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: trivy-operator
+  podMetricsEndpoints:
+    - port: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: trivy-images
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: trivy.images
+      rules:
+        # One alert across workloads. Keep image names and CVEs off Discord.
+        - alert: TrivyFixableCriticalVulnerabilities
+          expr: count(trivy_image_vulnerabilities{severity="Critical"} > 0) > 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Fixable critical vulnerabilities detected in deployed images
+            description: >-
+              {{ $value }} image reports contain critical findings with known fixes.
+              Review VulnerabilityReports and confirm the affected versions before upgrading.

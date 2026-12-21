@@ -4,9 +4,13 @@ namespace: kubernetes-mcp
 resources:
   - namespace.yaml
   - rbac.yaml
+  - grafana.sops.yaml
   - tunnel.sops.yaml
   - deployment.yaml
 configMapGenerator:
   - name: kubernetes-mcp-config
     files:
       - config.toml
+  - name: homelab-mcp-gateway
+    files:
+      - gateway.yaml

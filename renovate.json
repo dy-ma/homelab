@@ -16,7 +16,7 @@
   ],
   "flux": {
     "managerFilePatterns": [
-      "/^kubernetes/infrastructure/(?:networking/[^/]+|authelia|cert-manager)/(?:release|repository)\\.yaml$/"
+      "/^kubernetes/infrastructure/(?:networking/[^/]+|authelia|cert-manager|monitoring/trivy)/(?:release|repository)\\.yaml$/"
     ]
   },
   "kubernetes": {
@@ -28,6 +28,13 @@
     "enabled": true
   },
   "automerge": false,
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "internalChecksFilter": "strict",
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": null,
+    "automerge": false
+  },
   "prConcurrentLimit": 3,
   "prHourlyLimit": 3,
   "packageRules": [

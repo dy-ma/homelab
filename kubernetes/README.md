@@ -25,35 +25,53 @@ list until its release and account are ready.
 
 ## Kubernetes MCP
 
-Flux deploys [Kubernetes MCP](apps/kubernetes-mcp/) with a pod-local
-Streamable HTTP endpoint. An outbound [OpenAI Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
-sidecar forwards the main channel to the server on loopback. There is no
-Service or Ingress. The server uses one read-only Kubernetes identity for
-all callers. Limit tunnel use and plugin access to trusted users. Only the
-MCP container mounts the Kubernetes token. Only the sidecar gets the
-runtime key and tunnel ID from the SOPS-managed Secret.
+The [homelab MCP deployment](apps/kubernetes-mcp/) runs Kubernetes MCP,
+Grafana MCP, agentgateway and one outbound [OpenAI Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels).
+The tunnel's main channel reaches the [gateway](apps/kubernetes-mcp/gateway.yaml)
+on pod loopback. All callers have the same read access to both systems.
+Restrict the tunnel and plugin to trusted users. There is no MCP Service or
+Ingress. Each backend mounts its own credential. Only the tunnel client
+receives the tunnel ID and runtime key. The gateway receives neither.
 
-For direct testing from a trusted machine, verify the context and keep this command running only
+For direct testing on a trusted machine, keep this command running only
 while using the endpoint. Any local process can use the forwarded port.
 
 ```sh
 kubectl config current-context
-kubectl -n kubernetes-mcp port-forward --address 127.0.0.1 deployment/kubernetes-mcp 18080:8080
+kubectl -n kubernetes-mcp port-forward --address 127.0.0.1 deployment/kubernetes-mcp 8082:8082
 ```
 
-Connect an MCP client to `http://127.0.0.1:18080/mcp`. Check
-`http://127.0.0.1:18080/healthz` for server availability. Use
+Connect an MCP client to `http://127.0.0.1:8082/mcp`. Use this exact host
+and port because Grafana MCP checks the forwarded Host header. Use
 `resources_list` for Nodes, workloads and Flux readiness, `pods_list`
 or `pods_list_in_namespace` for pod state, `events_list` for warnings,
 and `nodes_top` or `pods_top` for CPU and memory. Stop forwarding with
 Ctrl+C. Port forwarding requires separate permissions from the caller.
 
-The server uses its own projected service account token. Review the
+Kubernetes MCP uses its own projected service account token. Review the
 [role](apps/kubernetes-mcp/rbac.yaml) and [tool list](apps/kubernetes-mcp/config.toml)
 together on upgrades. Kubernetes list access can return full specs, and
 events may contain private data. Treat results as untrusted input. Keep
 Secrets, pod logs, exec, node proxy and writes out of the role. Check
-the six tools and the denied permissions again after updates.
+the six Kubernetes tools and denied permissions again after updates.
+
+Grafana MCP uses verified HTTPS through the private ingress, with the
+same host alias pattern as Grafana's login flow. The apps layer reads
+`INGRESS_IP` from the existing LAN substitution Secret. A dedicated Viewer
+token, read-only server mode and gateway allowlist limit the nine Grafana
+tools to dashboard lookup, links, data source discovery and Prometheus
+queries. Keep tool names unique. After an update, refresh the existing
+ChatGPT plugin and verify `nodes_top`, `search_dashboards` and a range
+query for `count(up == 1)` on the same connection.
+
+Replacing the ephemeral Grafana pod removes its local service accounts.
+If Grafana calls return 401, confirm the account is missing. From the repo
+root on the trusted admin machine, run `python3 scripts/grafana-mcp-viewer.py`.
+It uses the homelab context and a temporary port-forward, refuses to replace
+an existing account and writes only a verified SOPS-encrypted Viewer token.
+Review, scan and publish just the updated
+[`grafana.sops.yaml`](apps/kubernetes-mcp/grafana.sops.yaml). The server
+rereads the mounted token on requests. Verify a dashboard query after sync.
 
 To check the tunnel, forward local port 18081 to pod port 8081 using
 the same command with `18081:8081`. Check `/readyz` and inspect
@@ -80,6 +98,29 @@ Patch and minor updates can open automatically, with at most three concurrent
 PRs. Automerge is disabled. Check release notes, chart and CRD changes and
 rendered manifests before merging. Then check Flux readiness and application
 health. A successful Renovate run says nothing about rollout health.
+
+Routine updates with release timestamps wait at least three days. Unknown
+timestamps are allowed so unsupported registries stay visible. Renovate
+vulnerability alerts bypass the delay, but depend on supported GitHub alerts
+and App permissions. Never assume an urgent chart or image fix will be
+recognized. For an affected deployment, open a targeted PR immediately,
+check the upstream advisory and rendered diff, then verify the running image
+and its next scan. No automatic merge or direct remediation is enabled.
+
+The [read-only workflow](../.github/workflows/validate.yaml) runs on PRs
+to main and relevant pushes. It builds the active Flux layers, renders Helm
+charts with synthetic addresses and a dummy storage hostname, and checks
+native Kubernetes schemas and the OpenAPI schemas from served CRDs. The PR
+job summary lists resource and field changes. Secret bodies are omitted.
+Review chart hooks, CRD changes, security permissions and upstream migration
+notes separately. This check uses no cluster credentials, performs no admission
+or runtime testing, and only flags selected deprecated APIs. Request a focused
+Codex review on high-risk changes when GitHub code review is enabled.
+
+Run `python3 scripts/validate-cluster.py` from the root with the workflow's
+Python, PyYAML, kubectl, Helm and kubeconform versions. Set `COMPARE_BASE` to
+a separate local checkout for a comparison. Use a disposable runner for
+untrusted changes. Chart and schema downloads require internet access.
 
 The GitHub App is installed only on this repository. No webhook, callback,
 client secret or Kubernetes API token is needed. Only the init container
@@ -231,6 +272,34 @@ flux get kustomizations
 kubectl -n monitoring get pods,pvc,ingress
 kubectl -n monitoring port-forward service/monitoring-kube-prometheus-prometheus 9090:9090
 ```
+
+### Image vulnerability reports
+
+The [Trivy layer](infrastructure/monitoring/trivy/) waits for monitoring.
+It scans public workload images from registries and refreshes reports on
+a 24-hour TTL. It omits unfixed findings. A fixed package version does
+not guarantee an updated application image is available. Private images,
+unavailable registries, platform differences and failed jobs can leave gaps.
+An empty result alone does not establish a clean cluster.
+
+The operator reads workload specs and manages VulnerabilityReports across
+namespaces. Job writes, pod logs and Secret permissions stay in trivy-system.
+Scan pods have no API token or host mounts. Keep the namespace dedicated.
+On upgrades verify the post-rendered chart adds no cluster-wide Job writes,
+Secret or log access, node proxy or aggregated viewer permissions.
+
+Prometheus scrapes the operator with the no-auth scrape class. One grouped
+critical alert fires after 15 minutes of fixable critical findings. Check
+the reports privately for affected images and fixed versions. Avoid posting
+report bodies in GitHub issues or Discord.
+
+```sh
+kubectl --context admin@homelab -n trivy-system get deployment,jobs
+kubectl --context admin@homelab get vulnerabilityreports -A
+```
+
+In Grafana Explore, query `trivy_image_vulnerabilities{severity="Critical"} > 0`.
+Confirm the target is up and reports are current before interpreting a recovery.
 
 ### Discord alerts
 
