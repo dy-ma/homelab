@@ -5,19 +5,19 @@ metadata:
     name: grafana-mcp-viewer
     namespace: kubernetes-mcp
 data:
-    token: ENC[AES256_GCM,data:EWtI+vKYqKQzQCGmwGX/c6NeWXXKBSjLhPC2fYZURc9RZwKuJJ8r8iRo3mNy4KQfHug+eN0EUSiV01vJGqusKg==,iv:U5nLiboyW7PF2TRMPQ3McxpEd4P7y95syo4xLtyJF5Y=,tag:Rhy5MOk2VhebNNDIgvT7Nw==,type:str]
+    token: ENC[AES256_GCM,data:rhx0ZhKSo2EaVBJcdckTthwdY7s7qZ+d5EENFeupUKf25zhultaKcVwfx9Kx/Zc7T0B6zJRMEYgZag2hizit1Q==,iv:M8py1No0Zv+/BWqSm0VAGVSQrGxxiEdrXtP4hZRuyDY=,tag:sTqH61vC5ITJah7ClEiSpQ==,type:str]
 sops:
     age:
         - enc: |
             -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBqYVJZZzIwY1UvUStWcGE3
-            WkVmME5wUmVqYTI4b2xJNEpOcEZxZkFCUUJJCmRQNitHdnlUMmwzc1g4K25aL3hk
-            K09EUjZsN1RlbWtOUFRFN3ozWEtDSmsKLS0tICsvZGxSOU13eVJ1czB6dkJMR0dN
-            ZmErTW5Rb3FhNERTNHVoVWQ3bEM1RDQK8CCLS8OwQI1PTXq5nqnMkRFkETAd0WLr
-            fUQU/ZwWNGP9qp08QQmjr7RoZw207RMgA0ENkfBGLZfW/HHv5pl43w==
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBieS9JMTQrYWpHc3NDZFc4
+            MzBXeEJnbDJUOXFycGVGclRYbGEweEdWbUJNCk5YU09ndEJ3NWcrcXFtVjdwS0ZR
+            U2ttVHU4Y1RFcG1ERnZzbXZsMWFmTXMKLS0tIGtaMnV2VTRoZ1ZKc1c0Y0owbFZU
+            TWViZVhiMlpJSXE1cVd1bThHejlkSVkKnrGo2QfLsXItxwhhj2W0Tuwj6BUcFRcP
+            bD2YpUkI+ftHgopzIfg9FrHiF+bqb8zb06ewQx/xT7WZJLxoDwHFMw==
             -----END AGE ENCRYPTED FILE-----
           recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-12-19T00:32:28Z"
-    mac: ENC[AES256_GCM,data:Cz1JXPPHAWjVt6UF/TSNS5CvUwEwvsxHC2p0srTAZ2yhMLIjHOeauI6QXawwyyBubnDDJHQ8uq2qyixotbHr+I58jZJTjVBww4aLuE5P0mY+8xiewQvGsfZLCyc4/4dtNkQMlgZPS9ptN3Y7HHkOS3pfqkVQkbfyl9ZpbfPWtA4=,iv:deL8nh32QdfXMMkQxx2UP7tRmPBUBbU0Mx73x0UHGpA=,tag:J117D6Wy+Y6DWEprlCOCWA==,type:str]
+    lastmodified: "2026-12-21T05:29:33Z"
+    mac: ENC[AES256_GCM,data:UY4SIrVHyn8zcTmAn2Nr59Jn1wOUmA6HnxS8V4WUHAjC/rmnU8nhApg6WluoYo5UYTP8SWGEpfJyYPldhllVjaB4QZgBtBkukx53145o7onLeuMDYZcrrk5JL4ixI3hz4FD9r/YlvW0mCa69919cpw5G5A44C0sozAPoVZc+Eo8=,iv:puIKDpfX+5P6Uagg+1L7+XkUCsojR8rpnRTgpz9HnU8=,tag:xNwdLq3wl0rjjGz7tpZBdQ==,type:str]
     version: 3.13.3
