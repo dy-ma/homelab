@@ -19,8 +19,3 @@ entries:
         settings:
           theme:
             base: dark
-  - model: authentik_flows.flow
-    identifiers:
-      slug: default-authentication-flow
-    attrs:
-      title: Sign in

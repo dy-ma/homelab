@@ -378,6 +378,14 @@ Authelia. After login, check the service indicators and the two cluster
 widgets. If changing the destination, verify the new protected route before
 updating Authelia's `default_redirection_url`.
 
+## Authentik pilot
+
+The [private Authentik portal](apps/authentik/) has a separate Flux layer,
+a local account directory and one PostgreSQL claim. See its guide for first
+login, offline operation and rollback. Existing apps still use Authelia.
+Grafana [supports only one Generic OAuth configuration](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/#configuring-multiple-identity-providers),
+which is already in use.
+
 ## Authelia and Grafana login
 
 Flux deploys one Authelia replica with a 1 GiB SQLite volume on local storage.
