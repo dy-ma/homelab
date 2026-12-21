@@ -5,6 +5,16 @@ quit_after_all_games_finish: true
 engine:
   dir: /engines
   name: miso
+  # The bridge appends /engines/miso after the final --.
+  interpreter: /usr/bin/env
+  interpreter_options:
+    - -u
+    - LICHESS_BOT_TOKEN
+    - /engines/uci-exporter
+    - proxy
+    - --socket=/run/uci/events.sock
+    - --engine=miso
+    - "--"
   working_dir: /tmp
   protocol: uci
   ponder: false

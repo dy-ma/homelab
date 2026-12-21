@@ -5,7 +5,9 @@ resources:
   - namespace.yaml
   # Add credentials.sops.yaml here before enabling this app.
   - deployment.yaml
+  - pod-monitor.yaml
 configMapGenerator:
   - name: miso-config
     files:
       - config.yml
+      - install-exporter.sh

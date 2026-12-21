@@ -19,9 +19,9 @@ identity goes into the cluster.
 
 ## Miso
 
-The [Miso runbook](apps/miso/) covers offline engine checks, the Lichess
-bot credential and activation. The app is outside the active Flux resource
-list until its release and account are ready.
+The [Miso runbook](apps/miso/) covers engine checks, UCI search metrics,
+the Lichess bot credential and activation. The app and its PodMonitor stay
+outside the active Flux resource list until the release and account are ready.
 
 ## Kubernetes MCP
 
