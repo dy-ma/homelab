@@ -1,0 +1,184 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: authentik
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: authentik
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: authentik
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 70
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      # Native sidecar starts before Authentik and exits after it. Both images
+      # stay together on the storage node. No PostgreSQL Service or LAN port.
+      initContainers:
+        - name: postgres
+          restartPolicy: Always
+          image: docker.io/library/postgres:17.12-alpine3.25@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+          imagePullPolicy: IfNotPresent
+          args: [postgres, -c, listen_addresses=127.0.0.1]
+          securityContext:
+            runAsUser: 70
+            runAsGroup: 70
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_INITDB_ARGS
+              value: --auth-host=scram-sha-256 --auth-local=trust
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: authentik
+                  key: postgres-password
+            - name: APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: authentik
+                  key: database-password
+          startupProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, authentik, -d, authentik]
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: database
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      containers:
+        - name: authentik
+          image: ghcr.io/goauthentik/server:2026.11.1@sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d
+          imagePullPolicy: IfNotPresent
+          args: [allinone]
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 9000
+          env:
+            - name: AUTHENTIK_WEB__BASE_URL
+              value: "https://authentik.${LAB_DOMAIN}"
+            - name: AUTHENTIK_POSTGRESQL__HOST
+              value: "127.0.0.1"
+            - name: AUTHENTIK_POSTGRESQL__USER
+              value: authentik
+            - name: AUTHENTIK_POSTGRESQL__NAME
+              value: authentik
+            - name: AUTHENTIK_POSTGRESQL__PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: authentik
+                  key: database-password
+            - name: AUTHENTIK_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: authentik
+                  key: secret-key
+            - name: AUTHENTIK_BOOTSTRAP_PASSWORD_HASH
+              valueFrom:
+                secretKeyRef:
+                  name: authentik
+                  key: bootstrap-hash
+            - name: AUTHENTIK_DISABLE_UPDATE_CHECK
+              value: "true"
+            - name: AUTHENTIK_DISABLE_STARTUP_ANALYTICS
+              value: "true"
+            - name: AUTHENTIK_ERROR_REPORTING__ENABLED
+              value: "false"
+            - name: AUTHENTIK_AVATARS
+              value: initials
+            - name: AUTHENTIK_OUTPOSTS__DISCOVER
+              value: "false"
+            - name: AUTHENTIK_OUTPOSTS__DISABLE_EMBEDDED_OUTPOST
+              value: "true"
+          startupProbe:
+            httpGet:
+              path: /-/health/ready/
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /-/health/ready/
+              port: http
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet:
+              path: /-/health/live/
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: blueprint
+              mountPath: /blueprints/homelab
+              readOnly: true
+            - name: assets
+              mountPath: /web/dist/homelab
+              readOnly: true
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: database
+          persistentVolumeClaim:
+            claimName: postgres
+        - name: init
+          configMap:
+            name: database-init
+        - name: blueprint
+          configMap:
+            name: homelab-brand
+            items:
+              - key: brand.yaml
+                path: brand.yaml
+              - key: custom.css
+                path: custom.css
+        - name: assets
+          configMap:
+            name: homelab-brand
+            items:
+              - key: prompt.svg
+                path: prompt.svg
+              - key: cursor.svg
+                path: cursor.svg
+              - key: background.svg
+                path: background.svg
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi

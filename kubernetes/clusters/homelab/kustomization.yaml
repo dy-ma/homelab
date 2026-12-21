@@ -10,3 +10,4 @@ resources:
   - monitoring.yaml
   - authelia.yaml
   - trivy.yaml
+  - authentik.yaml

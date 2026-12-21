@@ -1,0 +1,103 @@
+/* Homepage's Gruvbox Terminal palette, inherited by Authentik shadow roots. */
+html[data-theme], :root {
+  color-scheme: dark;
+  --lab-bg: #1d2021;
+  --lab-line: #504945;
+  --lab-text: #ebdbb2;
+  --lab-muted: #bdae93;
+  --lab-yellow: #fabd2f;
+  --lab-green: #b8bb26;
+  --lab-aqua: #8ec07c;
+  --lab-blue: #83a598;
+  --lab-red: #fb795f;
+  --lab-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --ak-global--font-family--body: var(--lab-mono);
+  --ak-global--font-family--heading: var(--lab-mono);
+  --ak-global--color--surface: var(--lab-bg);
+  --ak-global--color--surface--raised: #282828;
+  --ak-global--color--surface--muted: #282828;
+  --ak-global--color--surface--input-fill: #282828;
+  --ak-global--color--ink: var(--lab-text);
+  --ak-global--color--ink--muted: var(--lab-muted);
+  --ak-global--color--border: var(--lab-line);
+  --ak-global--color--link: var(--lab-aqua);
+  --ak-global--color--link--hover: var(--lab-yellow);
+  --ak-global--color--accent: var(--lab-yellow);
+  --ak-global--color--success: var(--lab-green);
+  --ak-global--color--danger: var(--lab-red);
+  --pf-global--FontFamily--text: var(--lab-mono);
+  --pf-global--FontFamily--heading: var(--lab-mono);
+  --pf-global--BackgroundColor--100: var(--lab-bg);
+  --pf-global--BackgroundColor--200: #282828;
+  --pf-global--Color--100: var(--lab-text);
+  --pf-global--Color--200: var(--lab-muted);
+  --pf-global--primary-color--100: var(--lab-aqua);
+  --pf-global--link--Color: var(--lab-aqua);
+  --pf-global--link--Color--hover: var(--lab-yellow);
+}
+
+body, .pf-c-login, .pf-c-page {
+  background-color: var(--lab-bg);
+  color: var(--lab-text);
+  font-family: var(--lab-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-c-login {
+  --ak-c-login--MaxWidth: 31rem;
+  --ak-c-login__main--BoxShadow: none;
+  --ak-c-login__main--BackgroundColor: var(--lab-bg);
+  --ak-c-login__main--Color: var(--lab-text);
+  --ak-c-login__main--brand-PaddingIdeal: 2.5rem;
+  --ak-c-login__footer--Color: var(--lab-muted);
+}
+.pf-c-login__main, .pf-c-card {
+  background: var(--lab-bg);
+  color: var(--lab-text);
+  border: 1px solid var(--lab-line);
+  border-radius: 0.3rem;
+  box-shadow: none;
+}
+[part="branding"] .branding-logo { width: 12.5rem; height: auto; }
+.pf-c-login__main-header .pf-c-title, .pf-c-page__title, .pf-c-card__title {
+  font-family: var(--lab-mono);
+  color: var(--lab-yellow);
+}
+.pf-c-login__main-header .pf-c-title {
+  font-size: 1.05rem;
+  text-transform: lowercase;
+  text-align: start;
+}
+.pf-c-login__main-header .pf-c-title::before, .pf-c-page__title::before {
+  content: "./";
+  color: var(--lab-muted);
+}
+.pf-c-form__label, .pf-c-form__label-text { color: var(--lab-text); }
+.pf-c-form-control {
+  font-family: var(--lab-mono);
+  background-color: #282828;
+  color: var(--lab-text);
+  caret-color: var(--lab-yellow);
+  border-radius: 0.2rem;
+}
+.pf-c-form-control:not([aria-invalid="true"]) { border-bottom-color: var(--lab-blue); }
+.pf-c-button.pf-m-primary:enabled {
+  background: var(--lab-yellow);
+  color: var(--lab-bg);
+  font: 600 1rem/1.6 var(--lab-mono);
+}
+.pf-c-button.pf-m-primary:enabled:hover { background: var(--lab-green); }
+:focus-visible { outline: 2px solid var(--lab-yellow); outline-offset: 2px; }
+
+/* Keep the app library and settings on the same canvas as the login. */
+[part="background-wrapper"], [part="background-default-slant"] { background: var(--lab-bg); }
+[part="page__header"] {
+  background: var(--lab-bg);
+  border-bottom: 1px dashed var(--lab-line);
+}
+.pf-c-card__title { border-bottom: 1px dashed var(--lab-line); }
+@media (max-width: 36.25rem) {
+  .pf-c-login__main { border: none; }
+  [part="branding"] .branding-logo { width: 10rem; }
+}
