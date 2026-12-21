@@ -231,7 +231,7 @@ changes and Alertmanager silences are ephemeral. Only Grafana has an
 ingress at `grafana.${LAB_DOMAIN}`.
 
 The [Services folder](infrastructure/monitoring/kube-prometheus/dashboards/)
-groups Traefik, Flux, cert-manager, MetalLB and Authelia. PodMonitors use
+groups Traefik, Flux, cert-manager, MetalLB, Authelia and Trivy. PodMonitors use
 internal ports. No metrics ingress is needed. The Flux readiness collector
 lists and watches CustomResourceDefinitions and three Flux resource kinds.
 Temporary dependency waits during reconciliation are normal.
@@ -283,9 +283,20 @@ On upgrades verify the post-rendered chart adds no cluster-wide Job writes,
 Secret or log access, node proxy or aggregated viewer permissions.
 
 Prometheus scrapes the operator with the no-auth scrape class. One grouped
-critical alert fires after 15 minutes of fixable critical findings. Check
-the reports privately for affected images and fixed versions. Avoid posting
-report bodies in GitHub issues or Discord.
+critical alert fires after 15 minutes of fixable critical findings.
+Follow **View in Grafana** in Discord or open **Services → Trivy**.
+The tables default to Critical. Select High to investigate those findings.
+Package fixes groups matching findings across workload revisions. Check
+the image digest and desired ReplicaSet count in Workload reports before
+upgrading. A scaled-down revision can still have a report and trigger the
+alert. Confirm the running image and its next scan after an update.
+
+The operator exports package details to the internal metrics endpoint.
+The PodMonitor drops medium, low and unknown package details before
+storage. Summary counts remain available for all severities. If affected
+reports appear without package details, check `trivy_vulnerability_id`
+in Explore and inspect the reports privately. Keep image names, CVEs and
+report bodies out of Discord and public issues.
 
 ```sh
 kubectl --context admin@homelab -n trivy-system get deployment,jobs

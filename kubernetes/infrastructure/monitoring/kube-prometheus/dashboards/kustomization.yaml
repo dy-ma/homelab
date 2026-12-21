@@ -9,6 +9,7 @@ configMapGenerator:
       - flux.json
       - metallb.json
       - traefik.json
+      - trivy.json
 generatorOptions:
   # The Grafana sidecar watches changes in place. Flux pruning is disabled.
   disableNameSuffixHash: true

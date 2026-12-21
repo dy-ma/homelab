@@ -57,7 +57,8 @@ spec:
       scanJobsRetryDelay: 1m
       scannerReportTTL: 24h
       metricsFindingsEnabled: true
-      metricsVulnIdEnabled: false
+      # The PodMonitor limits per-package metrics to critical and high findings.
+      metricsVulnIdEnabled: true
     podSecurityContext: &nonroot
       runAsNonRoot: true
       runAsUser: 10000

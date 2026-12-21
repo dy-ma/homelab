@@ -26,6 +26,11 @@ ingress replicas and omit selectors for other clusters.
   It covers announcements and available addresses without BGP panels.
 - The local cert-manager view uses [controller metrics](https://cert-manager.io/docs/devops-tips/prometheus-metrics/)
   for readiness, expiration and renewal. Check both public and internal issuers.
+- The local [Trivy dashboard](trivy.json) uses the operator's summary and
+  vulnerability ID metrics. Keep its UID and severity selector in sync with
+  the [Discord alert link](../../trivy/monitoring.yaml). The workload table
+  uses kube-state-metrics for desired ReplicaSet counts and retains reports
+  when that information is unavailable.
 
 ## Verification
 
