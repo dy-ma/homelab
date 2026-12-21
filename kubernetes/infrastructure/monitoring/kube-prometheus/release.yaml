@@ -286,7 +286,7 @@ spec:
           name_attribute_path: name
           groups_attribute_path: groups
           allowed_groups: grafana-viewers
-          role_attribute_path: "contains(groups[*], 'grafana-viewers') && 'Viewer'"
+          role_attribute_path: "contains(groups[*], 'grafana-viewers') && (contains(groups[*], 'grafana-admins') && 'Admin' || 'Viewer')"
           role_attribute_strict: true
         auth.anonymous:
           enabled: false

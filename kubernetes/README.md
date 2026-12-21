@@ -404,9 +404,11 @@ Restoring accounts with an empty session store requires a fresh sign-in.
 To revert to in-memory sessions, remove the Redis settings, sidecar and
 mounts together. Keep the claim pending separate review.
 
-Grafana uses the authorization code flow with PKCE. Only the
-`grafana-viewers` group is authorized, with the Viewer role. Keep the local
-Grafana administrator for recovery. Grafana's local database is ephemeral.
+Grafana uses the authorization code flow with PKCE. All SSO users must
+belong to `grafana-viewers`. They receive Viewer access by default. Add
+`grafana-admins` as a second group for Grafana organization Admin access.
+Remove just that second group to return a user to Viewer. Keep the local
+Grafana server administrator for recovery. Grafana's local database is ephemeral.
 The encrypted client secret lives in monitoring. Its Argon2id digest lives
 in the separate Authelia Secret. Rotate both together and roll both pods.
 
@@ -420,6 +422,12 @@ The live user directory, including salted Argon2id hashes and
 group assignments, is `/config/identity/users.yaml` on the same volume as
 `/config/db.sqlite3`. Flux manages the service and keys. Never reseed
 accounts from Git or roll back to an old password hash.
+
+For group changes, back up the directory first and preserve all unrelated
+fields and file permissions. Validate the file and restart Authelia to
+reload it. Back up the updated directory and sign out of both Authelia and
+Grafana before signing in again. Grafana syncs the role at login. When
+revoking access, invalidate active sessions in both services as well.
 
 Authelia sends verification codes and account notifications using Cloudflare
 Email Sending with implicit TLS on port 465. Use a dedicated Email Sending
