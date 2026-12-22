@@ -82,9 +82,11 @@ off access immediately revoke the dedicated key in Platform settings.
 
 [Renovate](apps/renovate/) checks this repository every six hours at
 00:17, 06:17, 12:17 and 18:17 UTC when enabled. The [policy](../renovate.json)
-limits it to application and infrastructure manifests. The generated Flux
-controllers, Talos, encrypted inputs and commit-pinned storage provisioner
-are outside the update scope. Keep Authelia's server and init image in sync.
+limits it to application and infrastructure manifests and the single
+[CoreDNS control-plane patch](../talos/patches/controlplane/coredns.yaml).
+The generated Flux controllers, other Talos files, encrypted inputs and
+commit-pinned storage provisioner are outside the update scope.
+Keep Authelia's server and init image in sync.
 The monitoring chart has a dedicated match for its templated HelmRelease.
 
 Use the GitHub Dependency Dashboard issue to request major update PRs.
@@ -136,6 +138,30 @@ kubectl -n renovate create job --from=cronjob/renovate "preview-$(date +%s)" --d
 
 Check the installation scope, job status and issue permissions if updates
 stop. Never log credentials.
+
+### CoreDNS updates
+
+Talos supplies CoreDNS at bootstrap. Renovate tracks the image tag and
+multi-platform digest in the control-plane patch. Merging a PR updates the
+recovery input only. Flux does not deploy this patch.
+
+1. Review the release and verify the digest covers all node architectures.
+   Confirm the Talos and Kubernetes contexts, the current image and both
+   ready replicas. Test service discovery and external DNS before changing it.
+2. With rollout approval, preview the patch on each control-plane node with
+   `talosctl -n "$NODE" patch mc --mode=no-reboot --dry-run --patch @talos/patches/controlplane/coredns.yaml`.
+   Keep the preview private. If only the expected image changes, repeat
+   without `--dry-run`. Include the patch when provisioning a control plane.
+3. Talos skips existing bootstrap resources. For the running cluster, select
+   only the `kube-system/coredns` Deployment from the updated Talos
+   `11-core-dns` manifest. Preserve its live `config.k8s.io/owning-inventory`
+   annotation. Preview with `kubectl apply --server-side --field-manager=talos
+   --dry-run=server` and confirm only the image changes. Apply that Deployment
+   without the dry-run flag. Stop on conflicts or unrelated differences.
+4. Run `kubectl -n kube-system rollout status deployment/coredns`. Check
+   both ready pods' image IDs, test internal and external resolution through
+   each pod and the service, then check the new Trivy report by digest.
+   To roll back, repeat with the previous pin and revert the Git change.
 
 ## Recovery
 
