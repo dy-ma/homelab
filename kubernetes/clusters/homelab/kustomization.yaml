@@ -5,6 +5,7 @@ resources:
   - infrastructure.yaml
   - networking-config.yaml
   - traefik.yaml
+  - cloudflared.yaml
   - apps.yaml
   - certificates.yaml
   - monitoring.yaml

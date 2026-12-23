@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+type: Opaque
+metadata:
+    name: cloudflared-token
+    namespace: cloudflared
+data:
+    token: ENC[AES256_GCM,data:PKr6Yc7xNndywf3N051103hZpD6ljZYlK8qKnbHz89gIRmyiZyaPqtQA/4HLCyvzpWeUxuchUowGdYJ8tVv9M7C2N9lQyrmOO2esJV6o7RlMWdzYqNFOGIEsh9cgiLyJldJuAAUm1KJ3n5YwPj0nKvcfbkfTSuT7DtPgnIxcALB0dBS35dEz+s7MBHhdjON813Lbr81bUeS8SRF7XbjaVIx/E6sCVrYa8knbFRn0YnUpMLNNdUrQ6iWaUiY/RhuyxfH/oTiDMgp9zyCq+/jrYvijqcRItdBiGF8Qmqg5qwhK9/0zL4B4Nv38B06p8yLLcJZBFeLVXAMM1BZ5PFSK5L6ny5aCT4B7p763O9RwAubrpcxPoYDBPWgUrTBPxlfgWDvhZaATGuKh1r4WotQ6mSup9fmZ8yVle3GC44z36Ak=,iv:n485GUjuK4zUZ3ImbqhccUbEY+BXwME7pFEOda6w8aM=,tag:n0OCWOERrGJRdzGItTf1LQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBmQ05WZVZTTXR1WjhpMTVr
+            TzlmU3ZLZHdKemxESUxUSzZsSjkxbXZJZG1vCjRHYXQxL3cxV2pHV0ZoUTRrM3dS
+            WlhENHVSbjd6TGtwb2I5SGFlQit1MkEKLS0tIENCWTB5M0VpV0N1WDZvS0NGT3N2
+            S2lvVEMyWFo4UVp2K1I0VTBBSmh1TEUKgo3A0iSKXCzljqXKFL/rjuhsEo2sRi0u
+            JbaC/vUkkvoaj4gxBEgLGt5Wvp5Afy6YxCE05Os3RQvhq9QShvJj5Q==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-23T06:04:14Z"
+    mac: ENC[AES256_GCM,data:i2CUOL0kSzglmeCU+FgqZJ/6al6XYDi4PLJ9jFrAO8ve94ftj/AtvCWsdiCYrd921z26t0iXxEUsR2S6QXBXK9wZVcx/Zk/vKvms/D2Ns2rw17vfVXzloEPmsMsi6IHSTuvJVkep7ydjFDvxcc1NC5/6hc3QPJ3Ct7NHQJ16FBc=,iv:Ln2WRiJhiGQ2WhkWxh4jIgu10DvsZBopgAxPIUJt2VA=,tag:lFYMQWFlT0Mc69YIUopizQ==,type:str]
+    version: 3.13.3

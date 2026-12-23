@@ -52,7 +52,9 @@ spec:
           defaultCertificate:
             secretName: lab-wildcard-tls
     ports:
+      # Keep Ingresses without an explicit entry point on the LAN listeners.
       web:
+        asDefault: true
         http:
           redirections:
             entryPoint:
@@ -60,11 +62,27 @@ spec:
               scheme: https
               permanent: true
       websecure:
+        asDefault: true
         enabled: true
         http:
           tls:
             enabled: true
+      tunnel:
+        port: 9443
+        exposedPort: 443
+        protocol: TCP
+        expose:
+          default: false
+          tunnel: true
+        http:
+          tls:
+            enabled: true
     service:
+      additionalServices:
+        tunnel:
+          enabled: true
+          spec:
+            type: ClusterIP
       annotations:
         metallb.io/address-pool: ingress
       spec:

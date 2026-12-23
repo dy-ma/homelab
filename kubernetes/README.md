@@ -229,6 +229,13 @@ and the certificate renewal time. Restore the token independently if the
 cluster is rebuilt. Protect cluster backups and restrict write access to
 the reconciled branch.
 
+## Cloudflare Tunnel
+
+The [tunnel runbook](../docs/runbooks/cloudflare-tunnel.md) covers the
+two outbound connectors and the dedicated Traefik `tunnel` entry point.
+The ordinary LAN entry points remain the defaults. Publishing an app
+requires an explicit tunnel Ingress, Access policy, route and DNS record.
+
 ## Local storage
 
 The default `local-nvme` StorageClass uses Rancher Local Path Provisioner.
