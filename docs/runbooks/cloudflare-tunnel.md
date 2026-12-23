@@ -108,6 +108,20 @@ unset CLOUDFLARE_API_TOKEN
    206 and a matching Content-Range. Check caching and seeking with real
    media before inviting anyone else.
 
+## Rally
+
+The [Rally workload](../../kubernetes/apps/rally/) uses the tunnel entry point
+and a single replica because the server keeps temporary stream URLs in memory.
+The apps layer obtains `RALLY_HOST` from the encrypted `rally-host` Secret in
+`flux-system`. The app checks the signed Access assertion using its own
+`rally-access` Secret. When recreating the Access application, update the
+audience and roll out a new pod before routing traffic to it.
+
+Deploy an update by pinning the tested public multi-architecture image digest
+in the Deployment. The rollout ends active YouTube sessions. Check for a 403
+directly on port 4317 without an Access assertion and a 404 on the LAN
+listener. Use a signed-in browser for the video check above.
+
 ## Verify and disable
 
 ```sh

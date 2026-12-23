@@ -19,7 +19,7 @@ SCHEMAS = ("https://raw.githubusercontent.com/yannh/kubernetes-json-schema/"
            "d1c4696e4196b30341bd6831f1eaead0585ce936/v" + K8S +
            "-standalone-strict/{{.ResourceKind}}{{.KindSuffix}}.json")
 ROOT = Path("kubernetes/clusters/homelab")
-FIXTURES = {"LAB_DOMAIN": "lab.example.org", "INGRESS_IP": "192.0.2.1",
+FIXTURES = {"RALLY_HOST": "rally.example.org", "LAB_DOMAIN": "lab.example.org", "INGRESS_IP": "192.0.2.1",
             "SERVICE_RANGE": "192.0.2.10-192.0.2.19"}
 # Native APIs which are deprecated but can still pass schema validation.
 DEPRECATED = {("v1", "Endpoints"), ("v1", "ComponentStatus"),
