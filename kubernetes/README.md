@@ -17,6 +17,12 @@ Use the [SOPS runbook](../docs/runbooks/cluster-secrets.md) for encrypted
 Kubernetes Secrets. Keep both private keys out of Git. Only the Kubernetes
 identity goes into the cluster.
 
+## Miso
+
+The [Miso runbook](apps/miso/) covers engine checks, UCI search metrics,
+the Lichess bot credential and activation. The app and its PodMonitor stay
+outside the active Flux resource list until the release and account are ready.
+
 ## Kubernetes MCP
 
 The [homelab MCP deployment](apps/kubernetes-mcp/) runs Kubernetes MCP,

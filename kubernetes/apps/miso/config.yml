@@ -1,0 +1,43 @@
+# The bridge reads LICHESS_BOT_TOKEN from the Kubernetes Secret.
+url: https://lichess.org/
+quit_after_all_games_finish: true
+
+engine:
+  dir: /engines
+  name: miso
+  # The bridge appends /engines/miso after the final --.
+  interpreter: /usr/bin/env
+  interpreter_options:
+    - -u
+    - LICHESS_BOT_TOKEN
+    - /engines/uci-exporter
+    - proxy
+    - --socket=/run/uci/events.sock
+    - --engine=miso
+    - "--"
+  working_dir: /tmp
+  protocol: uci
+  ponder: false
+  uci_options: {}
+
+# Accept one casual 3+2 challenge at a time.
+challenge:
+  concurrency: 1
+  accept_bot: true
+  variants: [standard]
+  time_controls: [blitz]
+  modes: [casual]
+  min_base: 180
+  max_base: 180
+  min_increment: 2
+  max_increment: 2
+
+matchmaking:
+  allow_matchmaking: false
+  allow_during_games: false
+  challenge_timeout: 10
+  challenge_variant: standard
+  challenge_initial_time: [180]
+  challenge_increment: [2]
+  opponent_rating_difference: 200
+  challenge_mode: casual
