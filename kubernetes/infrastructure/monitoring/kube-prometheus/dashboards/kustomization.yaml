@@ -5,6 +5,7 @@ configMapGenerator:
   - name: grafana-service-dashboards
     files:
       - authelia.json
+      - blocky.json
       - cert-manager.json
       - flux.json
       - metallb.json

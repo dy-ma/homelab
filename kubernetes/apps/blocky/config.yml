@@ -1,0 +1,35 @@
+ports:
+  dns: 5353
+  http: 4000
+upstreams:
+  groups:
+    default:
+      - https://1.1.1.1/dns-query
+      - https://1.0.0.1/dns-query
+  timeout: 5s
+blocking:
+  denylists:
+    ads:
+      - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro.txt
+    threats:
+      - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.txt
+  clientGroupsBlock:
+    default: [ads, threats]
+  blockType: nxDomain
+  blockTTL: 1m
+  loading:
+    strategy: failOnError
+    refreshPeriod: 6h
+    downloads:
+      timeout: 60s
+      readTimeout: 60s
+queryLog:
+  type: none
+log:
+  level: warn
+  privacy: true
+prometheus:
+  enable: true
+  enableClientLabel: false
+pprof:
+  enable: false

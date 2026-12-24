@@ -229,6 +229,41 @@ and the certificate renewal time. Restore the token independently if the
 cluster is rebuilt. Protect cluster backups and restrict write access to
 the reconciled branch.
 
+## Opt-in DNS filtering
+
+[Blocky](apps/blocky/) serves DNS on TCP and UDP 53. Flux takes the first
+address of the private `SERVICE_RANGE` (start-end format) for this Service.
+Keep that address available to Blocky when restoring or changing the pool.
+The two replicas forward allowed queries to Cloudflare over HTTPS. They
+load HaGeZi Multi PRO and Threat Intelligence Feeds before serving and
+refresh every six hours. Query logs and per-client metric labels are off.
+Only the DNS ports are published. Keep port 53 private.
+
+Check the context and test from the intended client network before changing
+DNS. A successful test on the cluster LAN does not prove another Wi-Fi
+network can reach it.
+
+```sh
+kubectl config current-context
+kubectl -n blocky rollout status deployment/blocky
+resolver=$(kubectl -n blocky get service blocky -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+dig @"${resolver:?No MetalLB address yet}" example.org A
+dig @"$resolver" +tcp example.org A
+dig @"$resolver" googleads.g.doubleclick.net A
+```
+
+Expect two successful answers and an NXDOMAIN for the ad host while it is
+listed. Check **Services → Blocky** in Grafana for two healthy targets, both
+lists and response counts. If the lists cannot load, check outbound DNS and
+HTTPS from the cluster before restarting pods. A config change generates a
+new ConfigMap and rolls the Deployment. Revert the change in Git to restore
+the previous config.
+
+For a trial, set just one device's Wi-Fi DNS to the Service IP. Other
+resolvers, VPNs and browser-specific DNS can bypass the filter. Restore
+automatic DNS on that network to end the trial or recover from a failure.
+No router, CoreDNS, public DNS record or tunnel changes are required.
+
 ## Cloudflare Tunnel
 
 The [tunnel runbook](../docs/runbooks/cloudflare-tunnel.md) covers the

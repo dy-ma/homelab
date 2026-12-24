@@ -6,3 +6,4 @@ resources:
   - renovate
   - kubernetes-mcp
   - rally
+  - blocky

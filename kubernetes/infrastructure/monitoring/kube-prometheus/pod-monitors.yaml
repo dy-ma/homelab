@@ -69,3 +69,20 @@ spec:
         values: [source-controller, kustomize-controller, helm-controller, notification-controller]
   podMetricsEndpoints:
     - port: http-prom
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: blocky
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  scrapeClass: no-auth
+  namespaceSelector:
+    matchNames: [blocky]
+  selector:
+    matchLabels:
+      app: blocky
+  podMetricsEndpoints:
+    - port: metrics

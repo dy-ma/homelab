@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: blocky
+  annotations:
+    metallb.io/address-pool: homelab
+    # Reserve the first IP in the private start-end range across rebuilds.
+    metallb.io/loadBalancerIPs: "${SERVICE_RANGE%%-*}"
+spec:
+  type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
+  externalTrafficPolicy: Local
+  selector:
+    app: blocky
+  ports:
+    - name: dns-udp
+      port: 53
+      targetPort: dns-udp
+      protocol: UDP
+    - name: dns-tcp
+      port: 53
+      targetPort: dns-tcp
+      protocol: TCP

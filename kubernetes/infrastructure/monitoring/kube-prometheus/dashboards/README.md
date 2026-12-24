@@ -12,6 +12,9 @@ These are curated local versions. They do not fetch remote content at
 runtime. The panels use native Grafana visualizations, aggregate both
 ingress replicas and omit selectors for other clusters.
 
+- [Blocky](blocky.json) reports reachable replicas and filtering status.
+  It shows the largest entry count per list across replicas and aggregates
+  response counts without client labels. Traffic panels need client queries.
 - [Traefik Kubernetes](https://github.com/traefik/traefik/blob/v3.6.0/contrib/grafana/traefik-kubernetes.json)
   is adapted under the [MIT license](LICENSE-Traefik). The reduced view
   focuses on traffic, errors and latency.
