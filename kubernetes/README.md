@@ -17,6 +17,32 @@ Use the [SOPS runbook](../docs/runbooks/cluster-secrets.md) for encrypted
 Kubernetes Secrets. Keep both private keys out of Git. Only the Kubernetes
 identity goes into the cluster.
 
+## Rockchip NPU
+
+The [device plugin](infrastructure/rockchip-npu/daemonset.yaml) runs on
+ARM64 workers with the Talos `rockchip-rknn` extension label. Keep the
+[board overlay and driver](../talos/schematics/) in future Talos images.
+Each worker exposes one accelerator shared by its three hardware cores.
+The plugin mounts only that character device and the kubelet registration
+directory. Treat changes to its image and mounts as node-level changes.
+
+Request the device under the inference container. Kubernetes assigns the
+device and schedules the pod on an eligible node. No privileged container
+or application host mount is needed.
+
+```yaml
+resources:
+  limits:
+    devic.es/rockchip-npu: 1
+```
+
+Use a Rocket-compatible runtime such as Mesa Teflon. Check
+`kubectl -n kube-system rollout status daemonset/rockchip-npu` and the
+allocatable count on each worker. A missing character device can block
+the plugin before it starts. Verify the Talos driver first. To retire
+the plugin, move consumers off it before removing the manifests. Flux
+pruning is disabled, so remove the live DaemonSet separately.
+
 ## Kubernetes MCP
 
 The [homelab MCP deployment](apps/kubernetes-mcp/) runs Kubernetes MCP,

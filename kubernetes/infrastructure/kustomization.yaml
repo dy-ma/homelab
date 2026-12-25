@@ -7,3 +7,4 @@ resources:
   - networking/rally-host.sops.yaml
   - cert-manager
   - storage/local-path
+  - rockchip-npu
