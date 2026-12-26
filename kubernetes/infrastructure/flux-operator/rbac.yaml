@@ -54,7 +54,7 @@ rules:
     resources: [fluxreports]
     verbs: [create]
   - apiGroups: [fluxcd.controlplane.io]
-    resources: [fluxreports]
+    resources: [fluxreports, fluxreports/status]
     resourceNames: [flux]
     verbs: [patch, update]
   # Offline entitlement is created at startup and maintained by the operator.
