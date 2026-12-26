@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tailscale
+  labels:
+    # Standalone HTTP Ingress uses userspace networking. Keep privileged
+    # subnet routers and kernel-mode proxies out of this namespace.
+    pod-security.kubernetes.io/enforce: baseline

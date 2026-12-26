@@ -1,0 +1,43 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: tailscale
+  namespace: tailscale
+spec:
+  interval: 24h
+  url: https://pkgs.tailscale.com/helmcharts
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tailscale-operator
+  namespace: tailscale
+spec:
+  interval: 30m
+  releaseName: tailscale-operator
+  chart:
+    spec:
+      chart: tailscale-operator
+      version: "1.106.6"
+      sourceRef:
+        kind: HelmRepository
+        name: tailscale
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 2m
+  # The chart mounts the existing operator-oauth Secret.
+  values:
+    apiServerProxyConfig:
+      mode: "false"
+      allowImpersonation: "false"
+    operatorConfig:
+      defaultTags: ["tag:k8s-operator"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+        seccompProfile:
+          type: RuntimeDefault
+    proxyConfig:
+      defaultTags: "tag:k8s"

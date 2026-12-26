@@ -71,6 +71,47 @@ kubectl get crd resourcesets.fluxcd.controlplane.io resourcesetinputproviders.fl
 The [Rally preview layer](apps/rally-preview/) depends on this release and
 uses the `preview` PR label to opt into short-lived, digest-pinned deployments.
 
+## Private Tailscale ingress
+
+The [Tailscale Operator](infrastructure/networking/tailscale/) has a separate
+Flux layer. It watches Ingresses and Services cluster-wide. Only trusted
+maintainers should be able to create routes. The API server proxy and
+impersonation are disabled. Use standalone HTTP Ingresses with
+`ingressClassName: tailscale` and a ClusterIP backend. The namespace enforces
+baseline pod security and excludes privileged kernel-mode proxies.
+Keep Funnel off. Production routes continue to use Traefik and Cloudflare.
+
+For [installation or recovery](https://tailscale.com/docs/kubernetes-operator/install-operator),
+enable MagicDNS and HTTPS in the tailnet. Define `tag:k8s-operator` as an
+owner of `tag:k8s`. Give a dedicated OAuth client tagged `tag:k8s-operator`
+write access to General/Services, Devices/Core and Keys/Auth Keys. Review
+existing grants, including broad defaults, before allowing testers to reach
+`tag:k8s` on TCP 443. Tag ownership alone does not restrict connections.
+Certificate names are public in Certificate Transparency logs. Choose
+non-sensitive names and keep the actual tailnet suffix out of Git.
+
+Use the [SOPS runbook](../docs/runbooks/cluster-secrets.md) with the Kubernetes
+recipient to store the client in `oauth.sops.yaml` as the `operator-oauth`
+Secret in `tailscale`, using keys `client_id` and `client_secret`. Keep Helm
+values credential-free. For rotation, change the operator pod template
+annotation in the same commit to trigger a restart. Verify the new client
+can provision an ingress before retiring the old client.
+
+```sh
+kubectl config current-context
+flux get kustomization tailscale
+flux get helmrelease tailscale-operator -n tailscale
+kubectl -n tailscale rollout status deployment/operator
+kubectl get ingressclass tailscale
+```
+
+Confirm the operator is connected in the Tailscale admin console. For a
+private route, use the full hostname from the Ingress status on an authorized
+tailnet device. Test HTTPS and application authentication separately.
+Remove retired Ingresses while the operator is running, then verify proxy
+and tailnet device cleanup. Flux pruning is disabled. Removing the layer
+from Git alone leaves the installation running.
+
 ## Kubernetes MCP
 
 The [homelab MCP deployment](apps/kubernetes-mcp/) runs Kubernetes MCP,

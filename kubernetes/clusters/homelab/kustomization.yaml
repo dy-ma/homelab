@@ -7,6 +7,7 @@ resources:
   - networking-config.yaml
   - traefik.yaml
   - cloudflared.yaml
+  - tailscale.yaml
   - apps.yaml
   - rally-preview.yaml
   - certificates.yaml
