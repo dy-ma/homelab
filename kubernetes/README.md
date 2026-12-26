@@ -90,9 +90,11 @@ Grafana keeps SQLite on ephemeral storage. After pod replacement, the
 [recovery CronJob](infrastructure/monitoring/kube-prometheus/grafana-mcp-viewer/)
 checks access every five minutes. It uses verified HTTPS and reads the
 mounted Grafana admin credentials only if the Viewer token is absent or
-returns 401. It creates `homelab-mcp` only when the account is missing,
-checks the new token's read and query permissions, then updates the
-mounted token. Allow another minute or two for Secret propagation.
+returns 401. If `homelab-mcp` is missing, the job waits for at least one
+dashboard before creating the account. An empty catalog defers recovery
+to the next run because Grafana omits dashboard read permissions until
+provisioning starts. The job verifies the new token's read and query
+permissions before updating the Secret. Allow another minute or two for propagation.
 Grafana MCP rereads the file on each request. No tunnel change is needed.
 
 The [apps layer](apps/kubernetes-mcp/grafana-viewer.yaml) uses Flux

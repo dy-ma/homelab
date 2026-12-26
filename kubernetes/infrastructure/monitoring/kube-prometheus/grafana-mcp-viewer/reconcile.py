@@ -18,7 +18,7 @@ def encode(value):
     return base64.b64encode(value).decode("ascii")
 
 
-def request(host, auth, method, path, body=None, *, ca=None, allow_unauthorized=False):
+def request(host, auth, method, path, body=None, *, ca=None, allow_unauthorized=False, expected=dict):
     # Do not follow redirects or include response bodies, headers or exceptions in logs.
     context = ssl.create_default_context(cafile=ca)
     content_type = "application/merge-patch+json" if method == "PATCH" else "application/json"
@@ -33,7 +33,7 @@ def request(host, auth, method, path, body=None, *, ca=None, allow_unauthorized=
                 return None
             if response.status in (200, 201):
                 result = json.load(response)
-                if not isinstance(result, dict):
+                if not isinstance(result, expected):
                     sys.exit("Unexpected API response")
                 return result
             if response.status < 500 or method == "POST" or attempt == 2:
@@ -80,6 +80,11 @@ def reconcile():
     matches = grafana(auth, "GET", "serviceaccounts/search?query=" + ACCOUNT)
     if matches["serviceAccounts"] != [] or matches["totalCount"] != 0:
         sys.exit("Matching account exists. Review the account and token before recovery.")
+
+    # Grafana omits dashboards:read until the first dashboard is provisioned.
+    # Wait before creating anything so the next run can retry safely.
+    if not grafana(auth, "GET", "search?type=dash-db&limit=1", expected=list):
+        return "Waiting for dashboard provisioning"
 
     account = grafana(auth, "POST", "serviceaccounts", {"name": ACCOUNT, "role": "Viewer"})
     if account["name"] != ACCOUNT or account["role"] != "Viewer" or account["isDisabled"] is not False:

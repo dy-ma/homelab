@@ -8,6 +8,7 @@ import reconcile as job
 
 VIEWER = {"dashboards:read": ["*"], "datasources:query": ["*"]}
 MISSING = {"totalCount": 0, "serviceAccounts": []}
+READY = [(200, MISSING), (200, [{"uid": "fixture"}])]
 ACCOUNT = {"name": job.ACCOUNT, "id": 4, "role": "Viewer", "isDisabled": False}
 SECRET = {"metadata": {"resourceVersion": "42"}, "data": {"token": job.encode(b"old")}}
 
@@ -50,8 +51,8 @@ class Recovery(unittest.TestCase):
     def test_fresh_database_with_stale_or_absent_token(self):
         for initial in [[(200, SECRET), (401, {})], [(200, {"metadata": SECRET["metadata"]})]]:
             with self.subTest(requests=len(initial)):
-                self.responses = initial + [(200, MISSING), (201, ACCOUNT), (201, {"key": "new"}),
-                                            (200, VIEWER), (200, {})]
+                self.responses = initial + READY + [(201, ACCOUNT), (201, {"key": "new"}),
+                                                    (200, VIEWER), (200, {})]
                 job.reconcile()
                 create, issue, verify, update = self.calls[-4:]
                 self.assertEqual(create[1:4], ("POST", "/api/serviceaccounts",
@@ -77,8 +78,14 @@ class Recovery(unittest.TestCase):
             self.assertFalse(self.responses)
         self.admin.__truediv__.assert_not_called()
 
+    def test_empty_dashboard_catalog_defers_creation(self):
+        self.responses = [(200, SECRET), (401, {}), (200, MISSING), (200, [])]
+        self.assertEqual(job.reconcile(), "Waiting for dashboard provisioning")
+        self.assertEqual(self.calls[-1][2], "/api/search?type=dash-db&limit=1")
+        self.assertTrue(all(c[1] == "GET" for c in self.calls))
+
     def test_failed_issuance_is_not_replayed(self):
-        self.responses = [(200, SECRET), (401, {}), (200, MISSING), (201, ACCOUNT), (503, {})]
+        self.responses = [(200, SECRET), (401, {})] + READY + [(201, ACCOUNT), (503, {})]
         with self.assertRaisesRegex(SystemExit, "HTTP 503"):
             job.reconcile()
 
@@ -90,8 +97,8 @@ class Recovery(unittest.TestCase):
         self.assertTrue(all(c[1] == "GET" for c in self.calls))
 
     def test_transient_verification_failure_retries_the_same_token(self):
-        self.responses = [(200, SECRET), (401, {}), (200, MISSING), (201, ACCOUNT),
-                          (201, {"key": "new"}), (503, {}), (200, VIEWER), (200, {})]
+        self.responses = [(200, SECRET), (401, {})] + READY + [
+            (201, ACCOUNT), (201, {"key": "new"}), (503, {}), (200, VIEWER), (200, {})]
         job.reconcile()
         self.assertEqual(self.calls[-3], self.calls[-2])
         self.assertEqual(self.calls[-2][4]["Authorization"], "Bearer new")
@@ -101,14 +108,14 @@ class Recovery(unittest.TestCase):
         for tail in [[(201, dict(ACCOUNT, role="Admin"))],
                      [(201, ACCOUNT), (201, {"key": "new"}), (200, {})],
                      [(201, ACCOUNT), (201, {"key": "new"}), (200, {**VIEWER, "dashboards:write": ["*"]})]]:
-            self.responses = [(200, SECRET), (401, {}), (200, MISSING)] + tail
+            self.responses = [(200, SECRET), (401, {})] + READY + tail
             with self.assertRaisesRegex(SystemExit, "Unexpected Grafana"):
                 job.reconcile()
         self.assertFalse(any(c[1] == "PATCH" for c in self.calls))
 
     def test_concurrent_secret_change_wins(self):
-        self.responses = [(200, SECRET), (401, {}), (200, MISSING), (201, ACCOUNT),
-                          (201, {"key": "new"}), (200, VIEWER), (409, {})]
+        self.responses = [(200, SECRET), (401, {})] + READY + [
+            (201, ACCOUNT), (201, {"key": "new"}), (200, VIEWER), (409, {})]
         with self.assertRaisesRegex(SystemExit, "HTTP 409"):
             job.reconcile()
 
