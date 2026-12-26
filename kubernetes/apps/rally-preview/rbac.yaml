@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: preview-reconciler
+  namespace: rally-preview
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: preview-reconciler
+  namespace: rally-preview
+rules:
+  - apiGroups: [fluxcd.controlplane.io]
+    resources: [resourcesetinputproviders]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, create, patch, update, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: preview-reconciler
+  namespace: rally-preview
+subjects:
+  - kind: ServiceAccount
+    name: preview-reconciler
+    namespace: rally-preview
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: preview-reconciler
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: flux-operator
+  namespace: rally-preview
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts]
+    resourceNames: [preview-reconciler]
+    verbs: [get, impersonate]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [create, patch]
+  - apiGroups: [fluxcd.controlplane.io]
+    resources: [resourcesets, resourcesetinputproviders, resourcesets/status, resourcesetinputproviders/status]
+    verbs: [patch, update]
+  - apiGroups: [fluxcd.controlplane.io]
+    resources: [resourcesets/finalizers, resourcesetinputproviders/finalizers]
+    verbs: [update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-operator
+  namespace: rally-preview
+subjects:
+  - kind: ServiceAccount
+    name: flux-operator
+    namespace: flux-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: flux-operator

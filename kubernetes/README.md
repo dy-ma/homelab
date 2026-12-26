@@ -68,6 +68,9 @@ kubectl -n flux-system rollout status deployment/flux-operator
 kubectl get crd resourcesets.fluxcd.controlplane.io resourcesetinputproviders.fluxcd.controlplane.io
 ```
 
+The [Rally preview layer](apps/rally-preview/) depends on this release and
+uses the `preview` PR label to opt into short-lived, digest-pinned deployments.
+
 ## Kubernetes MCP
 
 The [homelab MCP deployment](apps/kubernetes-mcp/) runs Kubernetes MCP,

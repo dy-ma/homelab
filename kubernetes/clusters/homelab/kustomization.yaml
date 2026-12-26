@@ -8,6 +8,7 @@ resources:
   - traefik.yaml
   - cloudflared.yaml
   - apps.yaml
+  - rally-preview.yaml
   - certificates.yaml
   - monitoring.yaml
   - authelia.yaml

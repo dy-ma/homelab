@@ -1,0 +1,77 @@
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSet
+metadata:
+  name: rally-workloads
+  namespace: rally-preview
+  annotations:
+    fluxcd.controlplane.io/reconcileEvery: 2m
+spec:
+  serviceAccountName: preview-reconciler
+  inputsFrom:
+    - kind: ResourceSetInputProvider
+      selector:
+        matchLabels:
+          app.kubernetes.io/component: rally-preview-image
+  resources:
+    - apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: rally-pr-<< inputs.pr >>
+        namespace: rally-preview
+      spec:
+        replicas: 1
+        strategy:
+          type: Recreate
+        revisionHistoryLimit: 1
+        selector:
+          matchLabels:
+            app: rally-pr-<< inputs.pr >>
+        template:
+          metadata:
+            labels:
+              app: rally-pr-<< inputs.pr >>
+          spec:
+            automountServiceAccountToken: false
+            enableServiceLinks: false
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 1000
+              runAsGroup: 1000
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+              - name: rally
+                image: ghcr.io/dy-ma/rally:<< inputs.tag >>@<< inputs.digest >>
+                env:
+                  - name: HOST
+                    value: "127.0.0.1"
+                ports:
+                  - name: http
+                    containerPort: 4317
+                readinessProbe:
+                  exec:
+                    command:
+                      - node
+                      - -e
+                      - require('node:net').connect(4317,'127.0.0.1',()=>process.exit(0))
+                  periodSeconds: 15
+                  timeoutSeconds: 3
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: ["ALL"]
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 128Mi
+                  limits:
+                    cpu: "1"
+                    memory: 768Mi
+                volumeMounts:
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: tmp
+                emptyDir:
+                  sizeLimit: 96Mi
