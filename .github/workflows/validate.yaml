@@ -44,6 +44,8 @@ jobs:
           validate/bin/pip install --only-binary=:all: --require-hashes -r requirements.txt
           echo "$PWD" >> "$GITHUB_PATH"
           echo "$PWD/validate/bin" >> "$GITHUB_PATH"
+      - name: Test Grafana MCP recovery offline
+        run: python -B kubernetes/infrastructure/monitoring/kube-prometheus/grafana-mcp-viewer/test_reconcile.py
       - name: Render and validate Flux layers and compare resources
         env:
           COMPARE_BASE: ${{ github.event_name == 'pull_request' && '.base' || '' }}

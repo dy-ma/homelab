@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grafana-mcp-viewer
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: grafana-mcp-viewer
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  suspend: false
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      template:
+        spec:
+          serviceAccountName: grafana-mcp-viewer
+          automountServiceAccountToken: true
+          enableServiceLinks: false
+          restartPolicy: Never
+          hostAliases:
+            - ip: "${INGRESS_IP}"
+              hostnames:
+                - "grafana.${LAB_DOMAIN}"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reconcile
+              image: docker.io/library/python:3.13-alpine@sha256:8451adc2cf05f2fb0c76ef80e3a9f9b6866b1d20137f6d39e9dc955c41cb7f56
+              command: ["python3", "-I", "-B", "/app/reconcile.py"]
+              env:
+                - name: GRAFANA_HOST
+                  value: "grafana.${LAB_DOMAIN}"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 500m
+                  memory: 96Mi
+              volumeMounts:
+                - name: script
+                  mountPath: /app
+                  readOnly: true
+                - name: admin
+                  mountPath: /admin
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: grafana-mcp-viewer
+            - name: admin
+              secret:
+                secretName: grafana-admin
+                defaultMode: 0440
+                items:
+                  - key: admin-user
+                    path: user
+                  - key: admin-password
+                    path: password

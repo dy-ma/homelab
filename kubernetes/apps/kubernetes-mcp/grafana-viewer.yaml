@@ -1,0 +1,31 @@
+# Keep the current token on upgrade. Only the recovery job manages data.token.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-mcp-viewer
+  annotations:
+    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+type: Opaque
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: grafana-mcp-viewer
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["grafana-mcp-viewer"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: grafana-mcp-viewer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: grafana-mcp-viewer
+subjects:
+  - kind: ServiceAccount
+    name: grafana-mcp-viewer
+    namespace: monitoring

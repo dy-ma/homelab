@@ -84,14 +84,42 @@ queries. Keep tool names unique. After an update, refresh the existing
 ChatGPT plugin and verify `nodes_top`, `search_dashboards` and a range
 query for `count(up == 1)` on the same connection.
 
-Replacing the ephemeral Grafana pod removes its local service accounts.
-If Grafana calls return 401, confirm the account is missing. From the repo
-root on the trusted admin machine, run `python3 scripts/grafana-mcp-viewer.py`.
-It uses the homelab context and a temporary port-forward, refuses to replace
-an existing account and writes only a verified SOPS-encrypted Viewer token.
-Review, scan and publish just the updated
-[`grafana.sops.yaml`](apps/kubernetes-mcp/grafana.sops.yaml). The server
-rereads the mounted token on requests. Verify a dashboard query after sync.
+### Grafana MCP recovery
+
+Grafana keeps SQLite on ephemeral storage. After pod replacement, the
+[recovery CronJob](infrastructure/monitoring/kube-prometheus/grafana-mcp-viewer/)
+checks access every five minutes. It uses verified HTTPS and reads the
+mounted Grafana admin credentials only if the Viewer token is absent or
+returns 401. It creates `homelab-mcp` only when the account is missing,
+checks the new token's read and query permissions, then updates the
+mounted token. Allow another minute or two for Secret propagation.
+Grafana MCP rereads the file on each request. No tunnel change is needed.
+
+The [apps layer](apps/kubernetes-mcp/grafana-viewer.yaml) uses Flux
+`IfNotPresent` to keep the existing Secret on upgrade and create an empty
+Secret on fresh installs. The monitoring job can get and patch only
+`kubernetes-mcp/grafana-mcp-viewer`. Keep the old encrypted Viewer file
+out of the resource list. Its token becomes stale after a database reset.
+The former manual provisioning script does not update the runtime Secret.
+
+After both Flux layers reconcile, verify the intended context and check
+`kubectl -n monitoring get cronjob grafana-mcp-viewer` and recent Jobs.
+After the next planned Grafana replacement, verify `search_dashboards`
+and a Prometheus range query for `count(up == 1)` through the existing
+connection. Check a fresh Authelia sign-in and the expected Grafana role.
+
+If a Job fails, check its status and sanitized error privately. A matching
+account with an invalid token, unexpected permissions or an interrupted
+issuance requires operator review. Never print Secret data. To pause
+recovery or intentionally withdraw access, set the CronJob's `spec.suspend`
+to true in Git and wait for active Jobs to finish before revocation.
+Deleting the account alone triggers recovery. With explicit approval,
+resolve a partial issuance by removing only the confirmed orphaned MCP
+account and resuming the job. To roll back automation, keep it suspended
+and retain the working runtime Secret. Flux pruning is off, so reverting
+Git alone can leave the job active and restore stale credentials.
+
+### Tunnel health
 
 To check the tunnel, forward local port 18081 to pod port 8081 using
 the same command with `18081:8081`. Check `/readyz` and inspect

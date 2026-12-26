@@ -4,7 +4,7 @@ namespace: kubernetes-mcp
 resources:
   - namespace.yaml
   - rbac.yaml
-  - grafana.sops.yaml
+  - grafana-viewer.yaml
   - tunnel.sops.yaml
   - deployment.yaml
 configMapGenerator:
