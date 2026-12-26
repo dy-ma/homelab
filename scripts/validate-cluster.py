@@ -65,6 +65,9 @@ def chart_path(url, chart, version):
         with tarfile.open(dest / "chart.tgz") as archive:
             archive.extractall(dest, filter="data")
         return dest / f"local-path-provisioner-{version}" / chart
+    if url == "oci://ghcr.io/controlplaneio-fluxcd/charts" and chart == "flux-operator":
+        run("helm", "pull", f"{url}/{chart}", "--version", version, "--destination", dest)
+        return next(dest.glob("*.tgz"))
     if not url.startswith("https://") or not re.fullmatch("[a-z0-9-]+", chart):
         raise ValueError("Expected an HTTPS Helm repository and simple chart name")
     run("helm", "pull", chart, "--repo", url, "--version", version, "--destination", dest)

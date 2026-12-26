@@ -43,6 +43,31 @@ the plugin before it starts. Verify the Talos driver first. To retire
 the plugin, move consumers off it before removing the manifests. Flux
 pruning is disabled, so remove the live DaemonSet separately.
 
+## Flux Operator
+
+The [operator layer](infrastructure/flux-operator/) installs the ResourceSet
+APIs through an OCI Helm release. Bootstrap and upgrades of the existing Flux
+controllers stay with the checked-in manifests. Leave FluxInstance absent.
+The UI and chart's cluster-admin and aggregated role bindings are disabled.
+
+The [operator role](infrastructure/flux-operator/rbac.yaml) watches Flux
+objects and writes its report and offline entitlement in flux-system. The
+ResourceSet metadata watches require cluster-wide list/watch on Secrets and
+ConfigMaps. Kubernetes also permits reading their contents with those verbs.
+Treat the controller as trusted and review its image and RBAC on upgrade.
+Give each ResourceSet a dedicated namespaced service account and grant the
+operator impersonation of only that account in that namespace.
+
+After bootstrap, wait for the flux-operator Kustomization before applying
+ResourceSets. Check the release and both APIs after each upgrade.
+
+```sh
+kubectl config current-context
+flux get helmrelease flux-operator -n flux-system
+kubectl -n flux-system rollout status deployment/flux-operator
+kubectl get crd resourcesets.fluxcd.controlplane.io resourcesetinputproviders.fluxcd.controlplane.io
+```
+
 ## Kubernetes MCP
 
 The [homelab MCP deployment](apps/kubernetes-mcp/) runs Kubernetes MCP,
