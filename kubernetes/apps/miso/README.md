@@ -79,15 +79,32 @@ Check Flux readiness, both installers and the bridge and collector restart
 counts. Confirm the bot is online and check for an active game before
 rolling out changes. A casual standard 3+2 challenge can test clock handling.
 
-In Grafana, open **Services → UCI** and select `miso` under **Engine**.
+In Grafana, open **Services → UCI**. The first row follows the Miso account
+across engine releases. Click **Miso · Lichess** to open the profile.
+**Playing** means an active game, **Idle** means online between games and
+**Offline** means Lichess reports the bot offline. **Unknown** means the
+lookup or scrape is unavailable. Game counts are lifetime totals across all
+time controls. Blitz and rapid show **Unrated** until the first rated game
+in each pool. A question mark indicates a provisional rating.
+
+The [Lichess exporter](lichess-exporter.yaml) runs separately so it can
+observe a stopped bot. It reads the public status and profile APIs about
+every 30 seconds without a token. Allow about a minute for polling, scraping
+and dashboard refresh. Very short games can fall between polls. On HTTP 429
+the exporter waits 90 seconds. Check `up{namespace="miso",endpoint="lichess-metrics"}`
+and `lichess_lookup_success{namespace="miso"}` for both status and profile.
+Run `python3 -B kubernetes/apps/miso/test_lichess_exporter.py` from the
+repository root to test the collector offline.
+
+For engine searches, select `miso` under **Engine**.
 **Version** lists releases of that engine observed in the selected time
 range. Choose one or more releases or leave **All** selected. The panels
-labeled Miso always show the deployment's health and resource use.
+for account status, games, ratings and container health ignore both filters.
 
 **Aggregation window** controls rolling search averages, activity and CPU
 rates. **Auto** scales with the time range and uses at least two minutes.
 The one-minute option can show gaps if a scrape is missed. Each point can
-include several moves. The top counters reset with the collector.
+include several moves. UCI search counters reset with the collector.
 
 To compare releases, choose a time range with searches from both versions.
 The comparison uses the full time range regardless of the aggregation
@@ -111,6 +128,7 @@ Secret alone requires a separate pod restart. Recreate avoids overlapping
 replicas during updates. The bridge gets SIGINT and up to eight minutes to
 finish an active game. Longer games can be interrupted.
 
-To pause, set `replicas: 0` in Git. To recover from a bad release, restore
-the last working image pin and config. Removing the app from the parent
-list alone leaves existing resources running because pruning is disabled.
+To pause play, set `replicas: 0` in [deployment.yaml](deployment.yaml).
+To recover from a bad release, restore the last working image pin and config.
+Removing the app from the parent list alone leaves existing resources
+running because pruning is disabled.

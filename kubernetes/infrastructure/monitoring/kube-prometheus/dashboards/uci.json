@@ -1,7 +1,7 @@
 {
   "uid": "service-uci",
   "title": "UCI",
-  "description": "Search performance for the selected UCI engine and versions. The exporter and resource panels monitor the Miso deployment independently of the search filters.",
+  "description": "Miso’s Lichess status, games and ratings, followed by engine search performance and container health. Engine and version filters apply to searches.",
   "tags": [
     "homelab-services"
   ],
@@ -103,13 +103,336 @@
   },
   "panels": [
     {
-      "id": 1,
-      "title": "Miso · Exporter",
-      "description": "Green means Prometheus can scrape the UCI collector. Check Lichess separately for bot connectivity.",
+      "id": 16,
+      "title": "Miso · Lichess",
+      "description": "Playing means Lichess reports an active game. Idle means online with no game. Unknown means the status check is unavailable. Click to open Miso on Lichess.",
       "type": "stat",
       "gridPos": {
         "x": 0,
         "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown",
+                  "color": "orange"
+                },
+                "0": {
+                  "text": "Offline",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Idle",
+                  "color": "blue"
+                },
+                "2": {
+                  "text": "Playing",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "links": [
+            {
+              "title": "Open Miso on Lichess",
+              "url": "https://lichess.org/@/miso_bot",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(lichess_account_status{namespace=\"miso\"}) or vector(-1)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Games played",
+      "description": "Lifetime games reported by Lichess for Miso, including casual and rated games.",
+      "type": "stat",
+      "gridPos": {
+        "x": 5,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(lichess_account_games{namespace=\"miso\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Rated games",
+      "description": "Lifetime rated games on the Miso account across all time controls.",
+      "type": "stat",
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(lichess_account_rated_games{namespace=\"miso\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Blitz rating",
+      "description": "Miso’s current Lichess blitz rating. A question mark indicates a provisional rating. Unrated means zero rated games in this pool.",
+      "type": "stat",
+      "gridPos": {
+        "x": 14,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unrated",
+                  "color": "text"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Provisional"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:?"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (standing) (lichess_rating{namespace=\"miso\",pool=\"blitz\"}) or (max(lichess_pool_games{namespace=\"miso\",pool=\"blitz\"}) == 0)",
+          "legendFormat": "{{standing}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Rapid rating",
+      "description": "Miso’s current Lichess rapid rating. A question mark indicates a provisional rating. Unrated means zero rated games in this pool.",
+      "type": "stat",
+      "gridPos": {
+        "x": 19,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unrated",
+                  "color": "text"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Provisional"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:?"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (standing) (lichess_rating{namespace=\"miso\",pool=\"rapid\"}) or (max(lichess_pool_games{namespace=\"miso\",pool=\"rapid\"}) == 0)",
+          "legendFormat": "{{standing}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "title": "Miso · Exporter",
+      "description": "Green means Prometheus can scrape the UCI collector. The Lichess panel shows whether the account is online.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
         "w": 4,
         "h": 4
       },
@@ -177,7 +500,7 @@
       "type": "stat",
       "gridPos": {
         "x": 4,
-        "y": 0,
+        "y": 4,
         "w": 5,
         "h": 4
       },
@@ -226,7 +549,7 @@
       "type": "stat",
       "gridPos": {
         "x": 9,
-        "y": 0,
+        "y": 4,
         "w": 5,
         "h": 4
       },
@@ -275,7 +598,7 @@
       "type": "stat",
       "gridPos": {
         "x": 14,
-        "y": 0,
+        "y": 4,
         "w": 5,
         "h": 4
       },
@@ -336,7 +659,7 @@
       "type": "stat",
       "gridPos": {
         "x": 19,
-        "y": 0,
+        "y": 4,
         "w": 5,
         "h": 4
       },
@@ -397,7 +720,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 8,
         "w": 12,
         "h": 8
       },
@@ -452,7 +775,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 8,
         "w": 12,
         "h": 8
       },
@@ -507,7 +830,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 16,
         "w": 12,
         "h": 8
       },
@@ -570,7 +893,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 12,
-        "y": 12,
+        "y": 16,
         "w": 12,
         "h": 8
       },
@@ -625,7 +948,7 @@
       "type": "stat",
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 24,
         "w": 8,
         "h": 4
       },
@@ -674,7 +997,7 @@
       "type": "stat",
       "gridPos": {
         "x": 8,
-        "y": 20,
+        "y": 24,
         "w": 8,
         "h": 4
       },
@@ -723,7 +1046,7 @@
       "type": "stat",
       "gridPos": {
         "x": 16,
-        "y": 20,
+        "y": 24,
         "w": 8,
         "h": 4
       },
@@ -772,7 +1095,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 28,
         "w": 8,
         "h": 8
       },
@@ -868,7 +1191,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 8,
-        "y": 24,
+        "y": 28,
         "w": 8,
         "h": 8
       },
@@ -923,7 +1246,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 16,
-        "y": 24,
+        "y": 28,
         "w": 8,
         "h": 8
       },

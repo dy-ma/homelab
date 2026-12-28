@@ -6,8 +6,12 @@ resources:
   - credentials.sops.yaml
   - deployment.yaml
   - pod-monitor.yaml
+  - lichess-exporter.yaml
 configMapGenerator:
   - name: miso-config
     files:
       - config.yml
       - install-exporter.sh
+  - name: lichess-exporter
+    files:
+      - lichess_exporter.py
