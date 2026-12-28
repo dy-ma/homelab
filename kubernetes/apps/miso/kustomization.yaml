@@ -11,6 +11,7 @@ configMapGenerator:
   - name: miso-config
     files:
       - config.yml
+      - miso_bridge.py
       - install-exporter.sh
   - name: lichess-exporter
     files:

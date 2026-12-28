@@ -1,15 +1,15 @@
 #!/bin/sh
 # Pin the unsigned release assets independently of the download.
 set -eu
-version=v0.1.0
+version=v0.2.0
 case "$(uname -m)" in
     x86_64)
         arch=amd64
-        digest=ac2f0295f85dbf37b8ca205fb34994b205d1e16d2a225a5c51e36e306cfcc1a6
+        digest=9da21b81debfc57dc3e27c67b3185cf3222a9a184a62e7386bbe7b6ff820afa2
         ;;
     aarch64)
         arch=arm64
-        digest=6355d8a5c0c172dc2bb7a300050cd54e21cd609ee290e61b440dd53c1133359b
+        digest=d0954966c815dd1d56d90e70f53d1dcec99d4526d02fb9284d6f7d8e3a97ab8b
         ;;
     *) echo "Unsupported uci-exporter architecture" >&2; exit 1 ;;
 esac

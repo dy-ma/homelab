@@ -1,7 +1,7 @@
 {
   "uid": "service-uci",
   "title": "UCI",
-  "description": "Miso’s Lichess status, games and ratings, followed by engine search performance and container health. Engine and version filters apply to searches.",
+  "description": "Miso’s Lichess status, games and ratings, followed by engine search performance and container health. Engine, version, game type and time control filters apply to searches.",
   "tags": [
     "homelab-services"
   ],
@@ -74,6 +74,68 @@
         "multi": true,
         "includeAll": true,
         "allValue": ".+",
+        "allowCustomValue": false,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "type": "query",
+        "name": "game_type",
+        "label": "Game type",
+        "description": "Lichess speed, such as blitz, rapid or correspondence. All includes older searches without game labels.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(uci_searches_total{engine=\"$engine\",version=~\"$version\"}, game_type)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(uci_searches_total{engine=\"$engine\",version=~\"$version\"}, game_type)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "options": [],
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "allowCustomValue": false,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "type": "query",
+        "name": "time_control",
+        "label": "Time control",
+        "description": "Starting minutes + increment in seconds, such as 3+2. All includes older searches without clock labels.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(uci_searches_total{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\"}, time_control)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(uci_searches_total{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\"}, time_control)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "options": [],
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
         "allowCustomValue": false,
         "current": {
           "text": [
@@ -535,7 +597,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (uci_searches_total{engine=\"$engine\",version=~\"$version\",mode=\"normal\",outcome=\"completed\"})",
+          "expr": "sum by (version) (uci_searches_total{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\",mode=\"normal\",outcome=\"completed\"})",
           "legendFormat": "{{version}}",
           "instant": true,
           "range": false
@@ -584,7 +646,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(uci_search_nodes_total{engine=\"$engine\",version=~\"$version\"})",
+          "expr": "sum(uci_search_nodes_total{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"})",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -645,7 +707,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(uci_telemetry_dropped_total{engine=\"$engine\",version=~\"$version\"})",
+          "expr": "sum(uci_telemetry_dropped_total{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"})",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -760,7 +822,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_depth_sum{engine=\"$engine\",version=~\"$version\"}[$window])) / (sum by (version) (increase(uci_search_depth_count{engine=\"$engine\",version=~\"$version\"}[$window])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_depth_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) / (sum by (version) (increase(uci_search_depth_count{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) > 0)",
           "legendFormat": "{{version}}",
           "instant": false,
           "range": true,
@@ -815,7 +877,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_nodes_total{engine=\"$engine\",version=~\"$version\"}[$window])) / (sum by (version) (increase(uci_search_reported_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$window])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_nodes_total{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) / (sum by (version) (increase(uci_search_reported_duration_seconds_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) > 0)",
           "legendFormat": "{{version}}",
           "instant": false,
           "range": true,
@@ -826,7 +888,7 @@
     {
       "id": 8,
       "title": "Mean thinking time per search",
-      "description": "Rolling mean of elapsed time from go to bestmove as seen by the proxy, alongside the last time reported by the engine. The engine can stop partway through a deeper iteration. A gap is not a measure of network latency.",
+      "description": "Rolling mean of elapsed time from go to bestmove as seen by the proxy, alongside the last time reported by the engine. The engine can stop partway through a deeper iteration. A gap is not a measure of network latency. Requested shows the fixed per-move budget only for searches that provided one.",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
@@ -870,7 +932,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$window])) / (sum by (version) (increase(uci_search_duration_seconds_count{engine=\"$engine\",version=~\"$version\"}[$window])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_duration_seconds_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) / (sum by (version) (increase(uci_search_duration_seconds_count{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) > 0)",
           "legendFormat": "Observed · {{version}}",
           "instant": false,
           "range": true,
@@ -878,8 +940,16 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (version) (increase(uci_search_reported_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$window])) / (sum by (version) (increase(uci_search_reported_duration_seconds_count{engine=\"$engine\",version=~\"$version\"}[$window])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_reported_duration_seconds_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) / (sum by (version) (increase(uci_search_reported_duration_seconds_count{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) > 0)",
           "legendFormat": "Reported · {{version}}",
+          "instant": false,
+          "range": true,
+          "interval": "30s"
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (version) (increase(uci_search_movetime_seconds_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) / (sum by (version) (increase(uci_search_movetime_seconds_count{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) > 0)",
+          "legendFormat": "Requested · {{version}}",
           "instant": false,
           "range": true,
           "interval": "30s"
@@ -933,8 +1003,127 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "60 * sum by (version, outcome) (rate(uci_searches_total{engine=\"$engine\",version=~\"$version\",mode=\"normal\"}[$window]))",
+          "expr": "60 * sum by (version, outcome) (rate(uci_searches_total{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\",mode=\"normal\"}[$window]))",
           "legendFormat": "{{outcome}} · {{version}}",
+          "instant": false,
+          "range": true,
+          "interval": "30s"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Mean clock at search start",
+      "description": "Rolling mean of each side’s remaining time sent to the engine before a completed normal search. Fixed move budgets alone do not provide clocks.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (version) (increase(uci_search_clock_seconds_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) / (sum by (version) (increase(uci_search_clock_seconds_count{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) > 0)",
+          "legendFormat": "Engine · {{version}}",
+          "instant": false,
+          "range": true,
+          "interval": "30s"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (version) (increase(uci_search_opponent_clock_seconds_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) / (sum by (version) (increase(uci_search_opponent_clock_seconds_count{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) > 0)",
+          "legendFormat": "Opponent · {{version}}",
+          "instant": false,
+          "range": true,
+          "interval": "30s"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Searches with 10 s or less",
+      "description": "Share of completed normal searches with a known moving-side clock that started with at most ten seconds remaining. No data means no clocked searches were observed in the window.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "showPoints": "auto",
+            "spanNulls": false
+          },
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (version) (increase(uci_search_clock_seconds_bucket{le=~\"10([.]0)?\",engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) / (sum by (version) (increase(uci_search_clock_seconds_count{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$window])) > 0)",
+          "legendFormat": "{{version}}",
           "instant": false,
           "range": true,
           "interval": "30s"
@@ -948,7 +1137,7 @@
       "type": "stat",
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 32,
         "w": 8,
         "h": 4
       },
@@ -983,7 +1172,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_depth_sum{engine=\"$engine\",version=~\"$version\"}[$__range])) / (sum by (version) (increase(uci_search_depth_count{engine=\"$engine\",version=~\"$version\"}[$__range])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_depth_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$__range])) / (sum by (version) (increase(uci_search_depth_count{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$__range])) > 0)",
           "legendFormat": "{{version}}",
           "instant": true,
           "range": false
@@ -997,7 +1186,7 @@
       "type": "stat",
       "gridPos": {
         "x": 8,
-        "y": 24,
+        "y": 32,
         "w": 8,
         "h": 4
       },
@@ -1032,7 +1221,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$__range])) / (sum by (version) (increase(uci_search_duration_seconds_count{engine=\"$engine\",version=~\"$version\"}[$__range])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_duration_seconds_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$__range])) / (sum by (version) (increase(uci_search_duration_seconds_count{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$__range])) > 0)",
           "legendFormat": "{{version}}",
           "instant": true,
           "range": false
@@ -1046,7 +1235,7 @@
       "type": "stat",
       "gridPos": {
         "x": 16,
-        "y": 24,
+        "y": 32,
         "w": 8,
         "h": 4
       },
@@ -1081,7 +1270,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_nodes_total{engine=\"$engine\",version=~\"$version\"}[$__range])) / (sum by (version) (increase(uci_search_reported_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$__range])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_nodes_total{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$__range])) / (sum by (version) (increase(uci_search_reported_duration_seconds_sum{engine=\"$engine\",version=~\"$version\",game_type=~\"$game_type\",time_control=~\"$time_control\"}[$__range])) > 0)",
           "legendFormat": "{{version}}",
           "instant": true,
           "range": false
@@ -1095,7 +1284,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 36,
         "w": 8,
         "h": 8
       },
@@ -1191,7 +1380,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 8,
-        "y": 28,
+        "y": 36,
         "w": 8,
         "h": 8
       },
@@ -1246,7 +1435,7 @@
       "type": "timeseries",
       "gridPos": {
         "x": 16,
-        "y": 28,
+        "y": 36,
         "w": 8,
         "h": 8
       },

@@ -16,11 +16,14 @@ ingress replicas and omit selectors for other clusters.
   It shows the largest entry count per list across replicas and aggregates
   response counts without client labels. Traffic panels need client queries.
 - [UCI](uci.json) discovers engines and their versions from
-  `uci_searches_total`. Engine and Version filter the search panels.
+  `uci_searches_total`. Engine, Version, Game type and Time control filter
+  search panels. The latter two default to **All** to include older series
+  without these labels. See the [bridge guide](../../../../apps/miso/README.md)
+  for the per-game labels.
   The first row shows Miso's Lichess presence, lifetime games and blitz
   and rapid ratings. The [account exporter](../../../../apps/miso/lichess-exporter.yaml)
   polls public data independently of the bridge. Account and container
-  panels ignore the engine and version filters.
+  panels ignore search filters.
   The bridge container includes the engine and proxy. The collector runs
   as a restartable init container.
 - [Traefik Kubernetes](https://github.com/traefik/traefik/blob/v3.6.0/contrib/grafana/traefik-kubernetes.json)

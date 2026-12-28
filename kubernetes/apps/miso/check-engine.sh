@@ -34,8 +34,10 @@ run --network none -v "$work/engines:/engines" --entrypoint cp "$engine" /usr/lo
 run --network none -i --tmpfs /run/uci:uid=65532,mode=0700 --tmpfs /tmp:size=64m \
     -v "$work/engines:/engines:ro" \
     -v "$PWD/config.yml:/lichess-bot/config/config.yml:ro" \
-    --entrypoint python "$bridge" - <<'PY'
+    -v "$PWD/miso_bridge.py:/lichess-bot/config/miso_bridge.py:ro" \
+    --entrypoint python "$bridge" -B - <<'PY'
 from contextlib import ExitStack
+from datetime import timedelta
 import os
 import secrets
 import subprocess
@@ -44,7 +46,8 @@ import urllib.request
 
 import chess.engine
 from lib.config import load_config
-from lib.engine_wrapper import create_engine
+from config import miso_bridge  # Installs the same engine factory as the pod.
+from lib import engine_wrapper, model
 
 os.environ["LICHESS_BOT_TOKEN"] = secrets.token_hex(16)
 config = load_config("config.yml")
@@ -64,27 +67,51 @@ with ExitStack() as stack:
     else:
         raise SystemExit("Collector did not start")
 
-    with create_engine(config) as wrapper:
+    with engine_wrapper.create_engine(config):
         print("Bridge configuration and engine startup passed.", flush=True)
-        board = chess.Board()
-        for ply in range(1, 5):
-            try:
-                move = wrapper.engine.play(board, chess.engine.Limit(depth=2)).move
-            except chess.engine.EngineError as exc:
-                raise SystemExit(f"UCI failure at ply {ply}: {exc}") from exc
-            if move not in board.legal_moves:
-                raise SystemExit(f"Illegal move at ply {ply}: {move}")
-            board.push(move)
-        print("Four legal plies:", " ".join(move.uci() for move in board.move_stack))
 
-        for _ in range(40):
-            with urllib.request.urlopen("http://127.0.0.1:9090/metrics", timeout=2) as response:
-                lines = response.read().decode().splitlines()
-            if any(line.startswith('uci_searches_total{engine="miso",') and 'outcome="completed"' in line
-                   for line in lines):
-                print("Received completed Miso searches on /metrics.")
-                break
-            time.sleep(0.05)
-        else:
-            raise SystemExit("No completed Miso searches on /metrics")
+    for speed, base, inc, clock in [
+        ("blitz", 180, 2, "3+2"),
+        ("rapid", 600, 5, "10+5"),
+        ("correspondence", None, None, "no-clock"),
+        ("blitz", 300, 0, "5+0"),
+    ]:
+        game = model.Game({
+            "id": "fixture", "speed": speed, "createdAt": 0,
+            "clock": {"initial": base * 1000, "increment": inc * 1000} if base else None,
+            "variant": {"name": "Standard"}, "white": {"name": "miso"},
+            "black": {"name": "fixture"}, "state": {},
+        }, "miso", "https://example.org", timedelta(seconds=20))
+        with engine_wrapper.create_engine(config, game) as wrapper:
+            board = chess.Board()
+            if base:
+                limit = chess.engine.Limit(depth=2, white_clock=base, black_clock=base,
+                                           white_inc=inc, black_inc=inc)
+            else:
+                limit = chess.engine.Limit(time=0.05)
+            for ply in range(1, 5):
+                move = wrapper.engine.play(board, limit).move
+                if move not in board.legal_moves:
+                    raise SystemExit(f"Illegal move at ply {ply}: {move}")
+                board.push(move)
+
+            labels = ('engine="miso"', f'game_type="{speed}"', f'time_control="{clock}"')
+            expected = {"uci_search_duration_seconds_count": 4}
+            if base:
+                expected.update(uci_search_clock_seconds_sum=4 * base,
+                                uci_search_opponent_clock_seconds_sum=4 * base,
+                                uci_search_increment_seconds_sum=4 * inc)
+            else:
+                expected["uci_search_movetime_seconds_sum"] = 0.2
+            for _ in range(40):
+                with urllib.request.urlopen("http://127.0.0.1:9090/metrics", timeout=2) as response:
+                    lines = response.read().decode().splitlines()
+                values = {line.partition("{")[0]: float(line.split()[-1]) for line in lines
+                          if all(label in line for label in labels)}
+                if all(values.get(key) == value for key, value in expected.items()):
+                    print(f"Four completed searches for {speed} {clock}.")
+                    break
+                time.sleep(0.05)
+            else:
+                raise SystemExit(f"Missing searches or incorrect clocks for {speed} {clock}")
 PY
