@@ -17,8 +17,10 @@ ingress replicas and omit selectors for other clusters.
   response counts without client labels. Traffic panels need client queries.
 - [UCI](uci.json) discovers engines and their versions from
   `uci_searches_total`. Engine and Version filter the search panels.
-  Panels labeled Miso show the [deployment](../../../../apps/miso/)'s
-  exporter health and container metrics, which lack engine and version labels.
+  The first row shows Miso's Lichess presence, lifetime games and blitz
+  and rapid ratings. The [account exporter](../../../../apps/miso/lichess-exporter.yaml)
+  polls public data independently of the bridge. Account and container
+  panels ignore the engine and version filters.
   The bridge container includes the engine and proxy. The collector runs
   as a restartable init container.
 - [Traefik Kubernetes](https://github.com/traefik/traefik/blob/v3.6.0/contrib/grafana/traefik-kubernetes.json)
