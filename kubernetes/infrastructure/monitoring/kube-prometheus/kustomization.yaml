@@ -10,3 +10,4 @@ resources:
   - pod-monitors.yaml
   - metallb-monitors.yaml
   - dashboards
+  - grafana-mcp-viewer

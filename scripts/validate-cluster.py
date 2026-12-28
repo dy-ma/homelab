@@ -19,7 +19,7 @@ SCHEMAS = ("https://raw.githubusercontent.com/yannh/kubernetes-json-schema/"
            "d1c4696e4196b30341bd6831f1eaead0585ce936/v" + K8S +
            "-standalone-strict/{{.ResourceKind}}{{.KindSuffix}}.json")
 ROOT = Path("kubernetes/clusters/homelab")
-FIXTURES = {"LAB_DOMAIN": "lab.example.org", "INGRESS_IP": "192.0.2.1",
+FIXTURES = {"RALLY_HOST": "rally.example.org", "LAB_DOMAIN": "lab.example.org", "INGRESS_IP": "192.0.2.1",
             "SERVICE_RANGE": "192.0.2.10-192.0.2.19"}
 # Native APIs which are deprecated but can still pass schema validation.
 DEPRECATED = {("v1", "Endpoints"), ("v1", "ComponentStatus"),
@@ -65,6 +65,9 @@ def chart_path(url, chart, version):
         with tarfile.open(dest / "chart.tgz") as archive:
             archive.extractall(dest, filter="data")
         return dest / f"local-path-provisioner-{version}" / chart
+    if url == "oci://ghcr.io/controlplaneio-fluxcd/charts" and chart == "flux-operator":
+        run("helm", "pull", f"{url}/{chart}", "--version", version, "--destination", dest)
+        return next(dest.glob("*.tgz"))
     if not url.startswith("https://") or not re.fullmatch("[a-z0-9-]+", chart):
         raise ValueError("Expected an HTTPS Helm repository and simple chart name")
     run("helm", "pull", chart, "--repo", url, "--version", version, "--destination", dest)

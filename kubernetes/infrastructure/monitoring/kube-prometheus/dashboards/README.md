@@ -12,6 +12,9 @@ These are curated local versions. They do not fetch remote content at
 runtime. The panels use native Grafana visualizations, aggregate both
 ingress replicas and omit selectors for other clusters.
 
+- [Blocky](blocky.json) reports reachable replicas and filtering status.
+  It shows the largest entry count per list across replicas and aggregates
+  response counts without client labels. Traffic panels need client queries.
 - [Traefik Kubernetes](https://github.com/traefik/traefik/blob/v3.6.0/contrib/grafana/traefik-kubernetes.json)
   is adapted under the [MIT license](LICENSE-Traefik). The reduced view
   focuses on traffic, errors and latency.
@@ -26,6 +29,11 @@ ingress replicas and omit selectors for other clusters.
   It covers announcements and available addresses without BGP panels.
 - The local cert-manager view uses [controller metrics](https://cert-manager.io/docs/devops-tips/prometheus-metrics/)
   for readiness, expiration and renewal. Check both public and internal issuers.
+- The local [Trivy dashboard](trivy.json) uses the operator's summary and
+  vulnerability ID metrics. Keep its UID and severity selector in sync with
+  the [Discord alert link](../../trivy/monitoring.yaml). The workload table
+  uses kube-state-metrics for desired ReplicaSet counts and retains reports
+  when that information is unavailable.
 
 ## Verification
 

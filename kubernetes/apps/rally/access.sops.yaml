@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+type: Opaque
+metadata:
+    name: rally-access
+    namespace: rally
+data:
+    RALLY_ACCESS_AUD: ENC[AES256_GCM,data:Fw/cYLgB+g/TpY7EE/1cD3DBeL52hiloE3lKOiNtF6NCpZdEW/FDS2RnMK+iXqbSASfJ/29UfO0I0tdxqFw0NdQnMfwGhvwRs+e8IWrZ7ym24N+tLgE6jQ==,iv:4w9idsSN2PtzudEdg9LTGoZii8o7wcXaO8Xe/XTW2GY=,tag:qcjH8dwP/mYpBNYkA9d+qw==,type:str]
+    RALLY_ACCESS_TEAM: ENC[AES256_GCM,data:XPnRFpixhV8=,iv:JA6GNoWD91UcvBPS2eb9ge1jOA0EDv/XTFsPjjrBbuc=,tag:IcjmhErPPXPdZId4MEWkeQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB1Rld1OEFlZHdweFpkUzZk
+            ajJjYWZZdDROT2VPOWx1VVFTekdRbi8rZzBZCmRia2pMeWhQNnpBNENUeEh5eC9u
+            ZFZFOW4rM3lKR3E4Y0dQUlBkczg3SjgKLS0tIGFYTWdXbFdRT0hoeStvMktYdXpG
+            ZDJnK1Ezemx3VEkxYnFuaUE0RkN4T2sK12hMlCP7xF4/b7J0XOgJGko7XGd2gg61
+            ZASHtsDfYz8R/foTW3781MCPXubZuthrQuld4c03saduWNEL41wkXQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-23T06:20:26Z"
+    mac: ENC[AES256_GCM,data:6HegfrJWFG6+oGj5dO8hmclgvCLrvGS2McPJeInYZMLc3En3oTl/MiUeEBF9v7il4nYbkpYZxXQAYwokgoJO1+1Z43AzV9AoFFY91oI75FD1bcb+HHTEuQakll2Ru2AuMBmIJk7cTHWmK9BnyZA2xcLF1MyreHt3vvIoovvLkyY=,iv:r3C6t+uLi/XXhzAYlCPY6VaLs0EfP71ABthomdYLeMA=,tag:WXJIJhzoXFtNIXKjPeKrsw==,type:str]
+    version: 3.13.3

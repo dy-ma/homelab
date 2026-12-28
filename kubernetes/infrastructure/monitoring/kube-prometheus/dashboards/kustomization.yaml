@@ -5,10 +5,12 @@ configMapGenerator:
   - name: grafana-service-dashboards
     files:
       - authelia.json
+      - blocky.json
       - cert-manager.json
       - flux.json
       - metallb.json
       - traefik.json
+      - trivy.json
 generatorOptions:
   # The Grafana sidecar watches changes in place. Flux pruning is disabled.
   disableNameSuffixHash: true

@@ -1,0 +1,33 @@
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSet
+metadata:
+  name: rally-images
+  namespace: rally-preview
+  annotations:
+    fluxcd.controlplane.io/reconcileEvery: 5m
+spec:
+  serviceAccountName: preview-reconciler
+  inputsFrom:
+    - kind: ResourceSetInputProvider
+      name: rally-pulls
+  # Only a successful build for this PR and this head can yield an image.
+  resourcesTemplate: |
+    << if eq inputs.author "dy-ma" >>
+    apiVersion: fluxcd.controlplane.io/v1
+    kind: ResourceSetInputProvider
+    metadata:
+      name: rally-pr-<< inputs.id >>
+      namespace: rally-preview
+      labels:
+        app.kubernetes.io/component: rally-preview-image
+      annotations:
+        fluxcd.controlplane.io/reconcileEvery: 1m
+    spec:
+      type: OCIArtifactTag
+      url: oci://ghcr.io/dy-ma/rally
+      filter:
+        includeTag: '^preview-<< inputs.id >>-<< inputs.sha >>$'
+        limit: 1
+      defaultValues:
+        pr: "<< inputs.id >>"
+    << end >>

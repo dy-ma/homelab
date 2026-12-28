@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: rockchip-npu
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rockchip-npu
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rockchip-npu
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: arm64
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: extensions.talos.dev/rockchip-rknn
+                    operator: Exists
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      containers:
+        - name: device-plugin
+          image: docker.io/squat/generic-device-plugin:0.3.0@sha256:7d9c54793362dae9300891a9ddb00bd369004a818437384c616aae88fcea6ab5
+          args:
+            - --listen=127.0.0.1:8080
+            - --domain=devic.es
+            - --device
+            - '{"name":"rockchip-npu","groups":[{"paths":[{"path":"/dev/accel/accel0"}]}]}'
+          resources:
+            requests:
+              cpu: 20m
+              memory: 24Mi
+            limits:
+              cpu: 100m
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: accelerator
+              mountPath: /dev/accel/accel0
+              readOnly: true
+            - name: registration
+              mountPath: /var/lib/kubelet/device-plugins
+      volumes:
+        - name: accelerator
+          hostPath:
+            path: /dev/accel/accel0
+            type: CharDevice
+        - name: registration
+          hostPath:
+            path: /var/lib/kubelet/device-plugins
+            type: Directory

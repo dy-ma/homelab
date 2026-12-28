@@ -5,3 +5,5 @@ resources:
   - homepage
   - renovate
   - kubernetes-mcp
+  - rally
+  - blocky

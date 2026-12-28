@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+type: Opaque
+metadata:
+    name: rally-host
+    namespace: flux-system
+    labels:
+        reconcile.fluxcd.io/watch: Enabled
+data:
+    RALLY_HOST: ENC[AES256_GCM,data:TTD384+shaCBpJbis9sNE+6RCtY=,iv:Kwf1VOfZrehpcYleoE3VXUWX7Z/mk9m46YfS+hRI+dc=,tag:aUkrKYBgi804/F1aBMvUPQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBVMVB0QWphQ3l2cFlDQzRK
+            b3k4MFlQUGNJUzd6QUhsQVpOL3owak9Zb0hzCkg2ZGdmaWQ3aXV0eHFKbmdYRURO
+            ZWxGNEJFbW9vSmZVNU1BSi9SNjhQejAKLS0tIFlWOHpYbXRyQlFHbitTWU5HRHl2
+            bXEwaUY2b2Rkc0sycnJTOStXdXFYYzgKDtL6PZjdU7tYbXom+ErQc2epjm85ERrZ
+            y1G6CPnylzHMsMLCamUtDcR3RU98JDzztikG8/NSvF8Ruhgbn//lcQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mdjvctqfg4c77rrar85lyxy5muesflktp4du8xja753f30fyfvms0xxahg
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-23T06:20:26Z"
+    mac: ENC[AES256_GCM,data:GsZcjxtwBoutxIUF07q0j8YFEDXdZ04vEA67HAoVcQkWiVkADWPQtkkTcZyT/hqgt+gv+OOdYgrU1aKQRcHBspIGdvhY21fY2tzlndw14Qvv7ZdH7/kZB6hyzm/B8Z36u+TSaRMTAaVZcSARkmDbY0RPhScSYlkIqGhBl9RWINk=,iv:nKeR0lgf9Y3igp8G4R1slHmn5SAsR0SBqp9AhYzW1DE=,tag:Bm2EsrBhJydU5/7n1kvFOA==,type:str]
+    version: 3.13.3

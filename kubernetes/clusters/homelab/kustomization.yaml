@@ -2,10 +2,14 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - flux-system
+  - flux-operator.yaml
   - infrastructure.yaml
   - networking-config.yaml
   - traefik.yaml
+  - cloudflared.yaml
+  - tailscale.yaml
   - apps.yaml
+  - rally-preview.yaml
   - certificates.yaml
   - monitoring.yaml
   - authelia.yaml

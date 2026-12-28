@@ -23,6 +23,101 @@ The [Miso runbook](apps/miso/) covers engine checks, UCI search metrics,
 the Lichess bot credential and activation. The app and its PodMonitor stay
 outside the active Flux resource list until the release and account are ready.
 
+## Rockchip NPU
+
+The [device plugin](infrastructure/rockchip-npu/daemonset.yaml) runs on
+ARM64 workers with the Talos `rockchip-rknn` extension label. Keep the
+[board overlay and driver](../talos/schematics/) in future Talos images.
+Each worker exposes one accelerator shared by its three hardware cores.
+The plugin mounts only that character device and the kubelet registration
+directory. Treat changes to its image and mounts as node-level changes.
+
+Request the device under the inference container. Kubernetes assigns the
+device and schedules the pod on an eligible node. No privileged container
+or application host mount is needed.
+
+```yaml
+resources:
+  limits:
+    devic.es/rockchip-npu: 1
+```
+
+Use a Rocket-compatible runtime such as Mesa Teflon. Check
+`kubectl -n kube-system rollout status daemonset/rockchip-npu` and the
+allocatable count on each worker. A missing character device can block
+the plugin before it starts. Verify the Talos driver first. To retire
+the plugin, move consumers off it before removing the manifests. Flux
+pruning is disabled, so remove the live DaemonSet separately.
+
+## Flux Operator
+
+The [operator layer](infrastructure/flux-operator/) installs the ResourceSet
+APIs through an OCI Helm release. Bootstrap and upgrades of the existing Flux
+controllers stay with the checked-in manifests. Leave FluxInstance absent.
+The UI and chart's cluster-admin and aggregated role bindings are disabled.
+
+The [operator role](infrastructure/flux-operator/rbac.yaml) watches Flux
+objects and writes its report and offline entitlement in flux-system. The
+ResourceSet metadata watches require cluster-wide list/watch on Secrets and
+ConfigMaps. Kubernetes also permits reading their contents with those verbs.
+Treat the controller as trusted and review its image and RBAC on upgrade.
+Give each ResourceSet a dedicated namespaced service account and grant the
+operator impersonation of only that account in that namespace.
+
+After bootstrap, wait for the flux-operator Kustomization before applying
+ResourceSets. Check the release and both APIs after each upgrade.
+
+```sh
+kubectl config current-context
+flux get helmrelease flux-operator -n flux-system
+kubectl -n flux-system rollout status deployment/flux-operator
+kubectl get crd resourcesets.fluxcd.controlplane.io resourcesetinputproviders.fluxcd.controlplane.io
+```
+
+The [Rally preview layer](apps/rally-preview/) depends on this release and
+uses the `preview` PR label to opt into short-lived, digest-pinned deployments.
+
+## Private Tailscale ingress
+
+The [Tailscale Operator](infrastructure/networking/tailscale/) has a separate
+Flux layer. It watches Ingresses and Services cluster-wide. Only trusted
+maintainers should be able to create routes. The API server proxy and
+impersonation are disabled. Use standalone HTTP Ingresses with
+`ingressClassName: tailscale` and a ClusterIP backend. The namespace enforces
+baseline pod security and excludes privileged kernel-mode proxies.
+Keep Funnel off. Production routes continue to use Traefik and Cloudflare.
+
+For [installation or recovery](https://tailscale.com/docs/kubernetes-operator/install-operator),
+enable MagicDNS and HTTPS in the tailnet. Define `tag:k8s-operator` as an
+owner of `tag:k8s`. Give a dedicated OAuth client tagged `tag:k8s-operator`
+write access to General/Services, Devices/Core and Keys/Auth Keys. Review
+existing grants, including broad defaults, before allowing testers to reach
+`tag:k8s` on TCP 443. Tag ownership alone does not restrict connections.
+Certificate names are public in Certificate Transparency logs. Choose
+non-sensitive names and keep the actual tailnet suffix out of Git.
+
+Use the [SOPS runbook](../docs/runbooks/cluster-secrets.md) with the Kubernetes
+recipient to store the client in `oauth.sops.yaml` as the `operator-oauth`
+Secret in `tailscale`, using keys `client_id` and `client_secret`. Keep Helm
+values credential-free. For rotation, change the operator pod template
+annotation in the same commit to trigger a restart. Verify the new client
+can provision an ingress before retiring the old client.
+
+```sh
+kubectl config current-context
+flux get kustomization tailscale
+flux get helmrelease tailscale-operator -n tailscale
+kubectl -n tailscale rollout status deployment/operator
+kubectl get ingressclass tailscale
+```
+
+Confirm the operator is connected in the Tailscale admin console. For a
+private route, use the full hostname from the Ingress status on an authorized
+tailnet device. Test HTTPS and application authentication separately.
+Remove retired Ingresses while the operator is running, then verify proxy
+and tailnet device cleanup. Flux pruning is disabled. Removing the layer
+from Git alone leaves the installation running.
+
 ## Kubernetes MCP
 
 The [homelab MCP deployment](apps/kubernetes-mcp/) runs Kubernetes MCP,
@@ -64,14 +159,44 @@ queries. Keep tool names unique. After an update, refresh the existing
 ChatGPT plugin and verify `nodes_top`, `search_dashboards` and a range
 query for `count(up == 1)` on the same connection.
 
-Replacing the ephemeral Grafana pod removes its local service accounts.
-If Grafana calls return 401, confirm the account is missing. From the repo
-root on the trusted admin machine, run `python3 scripts/grafana-mcp-viewer.py`.
-It uses the homelab context and a temporary port-forward, refuses to replace
-an existing account and writes only a verified SOPS-encrypted Viewer token.
-Review, scan and publish just the updated
-[`grafana.sops.yaml`](apps/kubernetes-mcp/grafana.sops.yaml). The server
-rereads the mounted token on requests. Verify a dashboard query after sync.
+### Grafana MCP recovery
+
+Grafana keeps SQLite on ephemeral storage. After pod replacement, the
+[recovery CronJob](infrastructure/monitoring/kube-prometheus/grafana-mcp-viewer/)
+checks access every five minutes. It uses verified HTTPS and reads the
+mounted Grafana admin credentials only if the Viewer token is absent or
+returns 401. If `homelab-mcp` is missing, the job waits for at least one
+dashboard before creating the account. An empty catalog defers recovery
+to the next run because Grafana omits dashboard read permissions until
+provisioning starts. The job verifies the new token's read and query
+permissions before updating the Secret. Allow another minute or two for propagation.
+Grafana MCP rereads the file on each request. No tunnel change is needed.
+
+The [apps layer](apps/kubernetes-mcp/grafana-viewer.yaml) uses Flux
+`IfNotPresent` to keep the existing Secret on upgrade and create an empty
+Secret on fresh installs. The monitoring job can get and patch only
+`kubernetes-mcp/grafana-mcp-viewer`. Keep the old encrypted Viewer file
+out of the resource list. Its token becomes stale after a database reset.
+The former manual provisioning script does not update the runtime Secret.
+
+After both Flux layers reconcile, verify the intended context and check
+`kubectl -n monitoring get cronjob grafana-mcp-viewer` and recent Jobs.
+After the next planned Grafana replacement, verify `search_dashboards`
+and a Prometheus range query for `count(up == 1)` through the existing
+connection. Check a fresh Authelia sign-in and the expected Grafana role.
+
+If a Job fails, check its status and sanitized error privately. A matching
+account with an invalid token, unexpected permissions or an interrupted
+issuance requires operator review. Never print Secret data. To pause
+recovery or intentionally withdraw access, set the CronJob's `spec.suspend`
+to true in Git and wait for active Jobs to finish before revocation.
+Deleting the account alone triggers recovery. With explicit approval,
+resolve a partial issuance by removing only the confirmed orphaned MCP
+account and resuming the job. To roll back automation, keep it suspended
+and retain the working runtime Secret. Flux pruning is off, so reverting
+Git alone can leave the job active and restore stale credentials.
+
+### Tunnel health
 
 To check the tunnel, forward local port 18081 to pod port 8081 using
 the same command with `18081:8081`. Check `/readyz` and inspect
@@ -88,9 +213,11 @@ off access immediately revoke the dedicated key in Platform settings.
 
 [Renovate](apps/renovate/) checks this repository every six hours at
 00:17, 06:17, 12:17 and 18:17 UTC when enabled. The [policy](../renovate.json)
-limits it to application and infrastructure manifests. The generated Flux
-controllers, Talos, encrypted inputs and commit-pinned storage provisioner
-are outside the update scope. Keep Authelia's server and init image in sync.
+limits it to application and infrastructure manifests and the single
+[CoreDNS control-plane patch](../talos/patches/controlplane/coredns.yaml).
+The generated Flux controllers, other Talos files, encrypted inputs and
+commit-pinned storage provisioner are outside the update scope.
+Keep Authelia's server and init image in sync.
 The monitoring chart has a dedicated match for its templated HelmRelease.
 
 Use the GitHub Dependency Dashboard issue to request major update PRs.
@@ -142,6 +269,30 @@ kubectl -n renovate create job --from=cronjob/renovate "preview-$(date +%s)" --d
 
 Check the installation scope, job status and issue permissions if updates
 stop. Never log credentials.
+
+### CoreDNS updates
+
+Talos supplies CoreDNS at bootstrap. Renovate tracks the image tag and
+multi-platform digest in the control-plane patch. Merging a PR updates the
+recovery input only. Flux does not deploy this patch.
+
+1. Review the release and verify the digest covers all node architectures.
+   Confirm the Talos and Kubernetes contexts, the current image and both
+   ready replicas. Test service discovery and external DNS before changing it.
+2. With rollout approval, preview the patch on each control-plane node with
+   `talosctl -n "$NODE" patch mc --mode=no-reboot --dry-run --patch @talos/patches/controlplane/coredns.yaml`.
+   Keep the preview private. If only the expected image changes, repeat
+   without `--dry-run`. Include the patch when provisioning a control plane.
+3. Talos skips existing bootstrap resources. For the running cluster, select
+   only the `kube-system/coredns` Deployment from the updated Talos
+   `11-core-dns` manifest. Preserve its live `config.k8s.io/owning-inventory`
+   annotation. Preview with `kubectl apply --server-side --field-manager=talos
+   --dry-run=server` and confirm only the image changes. Apply that Deployment
+   without the dry-run flag. Stop on conflicts or unrelated differences.
+4. Run `kubectl -n kube-system rollout status deployment/coredns`. Check
+   both ready pods' image IDs, test internal and external resolution through
+   each pod and the service, then check the new Trivy report by digest.
+   To roll back, repeat with the previous pin and revert the Git change.
 
 ## Recovery
 
@@ -209,6 +360,48 @@ and the certificate renewal time. Restore the token independently if the
 cluster is rebuilt. Protect cluster backups and restrict write access to
 the reconciled branch.
 
+## Opt-in DNS filtering
+
+[Blocky](apps/blocky/) serves DNS on TCP and UDP 53. Flux takes the first
+address of the private `SERVICE_RANGE` (start-end format) for this Service.
+Keep that address available to Blocky when restoring or changing the pool.
+The two replicas forward allowed queries to Cloudflare over HTTPS. They
+load HaGeZi Multi PRO and Threat Intelligence Feeds before serving and
+refresh every six hours. Query logs and per-client metric labels are off.
+Only the DNS ports are published. Keep port 53 private.
+
+Check the context and test from the intended client network before changing
+DNS. A successful test on the cluster LAN does not prove another Wi-Fi
+network can reach it.
+
+```sh
+kubectl config current-context
+kubectl -n blocky rollout status deployment/blocky
+resolver=$(kubectl -n blocky get service blocky -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+dig @"${resolver:?No MetalLB address yet}" example.org A
+dig @"$resolver" +tcp example.org A
+dig @"$resolver" googleads.g.doubleclick.net A
+```
+
+Expect two successful answers and an NXDOMAIN for the ad host while it is
+listed. Check **Services → Blocky** in Grafana for two healthy targets, both
+lists and response counts. If the lists cannot load, check outbound DNS and
+HTTPS from the cluster before restarting pods. A config change generates a
+new ConfigMap and rolls the Deployment. Revert the change in Git to restore
+the previous config.
+
+For a trial, set just one device's Wi-Fi DNS to the Service IP. Other
+resolvers, VPNs and browser-specific DNS can bypass the filter. Restore
+automatic DNS on that network to end the trial or recover from a failure.
+No router, CoreDNS, public DNS record or tunnel changes are required.
+
+## Cloudflare Tunnel
+
+The [tunnel runbook](../docs/runbooks/cloudflare-tunnel.md) covers the
+two outbound connectors and the dedicated Traefik `tunnel` entry point.
+The ordinary LAN entry points remain the defaults. Publishing an app
+requires an explicit tunnel Ingress, Access policy, route and DNS record.
+
 ## Local storage
 
 The default `local-nvme` StorageClass uses Rancher Local Path Provisioner.
@@ -237,7 +430,7 @@ changes and Alertmanager silences are ephemeral. Only Grafana has an
 ingress at `grafana.${LAB_DOMAIN}`.
 
 The [Services folder](infrastructure/monitoring/kube-prometheus/dashboards/)
-groups Traefik, Flux, cert-manager, MetalLB and Authelia. PodMonitors use
+groups Traefik, Flux, cert-manager, MetalLB, Authelia and Trivy. PodMonitors use
 internal ports. No metrics ingress is needed. The Flux readiness collector
 lists and watches CustomResourceDefinitions and three Flux resource kinds.
 Temporary dependency waits during reconciliation are normal.
@@ -289,9 +482,20 @@ On upgrades verify the post-rendered chart adds no cluster-wide Job writes,
 Secret or log access, node proxy or aggregated viewer permissions.
 
 Prometheus scrapes the operator with the no-auth scrape class. One grouped
-critical alert fires after 15 minutes of fixable critical findings. Check
-the reports privately for affected images and fixed versions. Avoid posting
-report bodies in GitHub issues or Discord.
+critical alert fires after 15 minutes of fixable critical findings.
+Follow **View in Grafana** in Discord or open **Services → Trivy**.
+The tables default to Critical. Select High to investigate those findings.
+Package fixes groups matching findings across workload revisions. Check
+the image digest and desired ReplicaSet count in Workload reports before
+upgrading. A scaled-down revision can still have a report and trigger the
+alert. Confirm the running image and its next scan after an update.
+
+The operator exports package details to the internal metrics endpoint.
+The PodMonitor drops medium, low and unknown package details before
+storage. Summary counts remain available for all severities. If affected
+reports appear without package details, check `trivy_vulnerability_id`
+in Explore and inspect the reports privately. Keep image names, CVEs and
+report bodies out of Discord and public issues.
 
 ```sh
 kubectl --context admin@homelab -n trivy-system get deployment,jobs
@@ -410,9 +614,11 @@ Restoring accounts with an empty session store requires a fresh sign-in.
 To revert to in-memory sessions, remove the Redis settings, sidecar and
 mounts together. Keep the claim pending separate review.
 
-Grafana uses the authorization code flow with PKCE. Only the
-`grafana-viewers` group is authorized, with the Viewer role. Keep the local
-Grafana administrator for recovery. Grafana's local database is ephemeral.
+Grafana uses the authorization code flow with PKCE. All SSO users must
+belong to `grafana-viewers`. They receive Viewer access by default. Add
+`grafana-admins` as a second group for Grafana organization Admin access.
+Remove just that second group to return a user to Viewer. Keep the local
+Grafana server administrator for recovery. Grafana's local database is ephemeral.
 The encrypted client secret lives in monitoring. Its Argon2id digest lives
 in the separate Authelia Secret. Rotate both together and roll both pods.
 
@@ -426,6 +632,12 @@ The live user directory, including salted Argon2id hashes and
 group assignments, is `/config/identity/users.yaml` on the same volume as
 `/config/db.sqlite3`. Flux manages the service and keys. Never reseed
 accounts from Git or roll back to an old password hash.
+
+For group changes, back up the directory first and preserve all unrelated
+fields and file permissions. Validate the file and restart Authelia to
+reload it. Back up the updated directory and sign out of both Authelia and
+Grafana before signing in again. Grafana syncs the role at login. When
+revoking access, invalidate active sessions in both services as well.
 
 Authelia sends verification codes and account notifications using Cloudflare
 Email Sending with implicit TLS on port 465. Use a dedicated Email Sending

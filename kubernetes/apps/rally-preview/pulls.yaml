@@ -1,0 +1,13 @@
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSetInputProvider
+metadata:
+  name: rally-pulls
+  namespace: rally-preview
+  annotations:
+    fluxcd.controlplane.io/reconcileEvery: 3m
+spec:
+  type: GitHubPullRequest
+  url: https://github.com/dy-ma/rally
+  filter:
+    labels: [preview]
+    limit: 3

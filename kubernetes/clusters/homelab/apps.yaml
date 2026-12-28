@@ -21,5 +21,7 @@ spec:
         name: lab-domain
       - kind: Secret
         name: lan-addresses
+      - kind: Secret
+        name: rally-host
   dependsOn:
     - name: traefik
