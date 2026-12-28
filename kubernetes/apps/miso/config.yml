@@ -21,24 +21,32 @@ engine:
   ponder: false
   uci_options: {}
 
-# Accept one casual 3+2 challenge at a time.
+# Incoming challenges, including casual games with human players.
 challenge:
   concurrency: 1
   accept_bot: true
   variants: [standard]
-  time_controls: [blitz]
-  modes: [casual]
+  time_controls: [blitz, rapid]
+  modes: [casual, rated]
   min_base: 180
-  max_base: 180
-  min_increment: 2
-  max_increment: 2
+  max_base: 600
+  min_increment: 0
+  max_increment: 5
 
 matchmaking:
-  allow_matchmaking: false
+  allow_matchmaking: true
   allow_during_games: false
-  challenge_timeout: 10
+  challenge_timeout: 15
+  challenge_filter: fine
   challenge_variant: standard
+  challenge_mode: rated
+  # Keep each clock paired with its increment. The bridge samples lists independently.
   challenge_initial_time: [180]
   challenge_increment: [2]
-  opponent_rating_difference: 200
-  challenge_mode: casual
+  overrides:
+    rapid:
+      challenge_initial_time: [600]
+      challenge_increment: [5]
+  # Use a fixed range while both ratings are provisional.
+  opponent_min_rating: 1200
+  opponent_max_rating: 2500

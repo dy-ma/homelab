@@ -2,7 +2,7 @@
 
 Flux manages one bridge through [the apps layer](../kustomization.yaml) and
 decrypts the bot credential in the cluster. Keep only one bridge connected
-to the account. The bot accepts casual standard 3+2 challenges.
+to the account. Miso plays one standard chess game at a time.
 
 The bridge launches [uci-exporter](https://github.com/dy-ma/uci-exporter)
 in proxy mode for each game. It removes `LICHESS_BOT_TOKEN` from the
@@ -54,12 +54,30 @@ git diff --cached --check
 git diff --cached --no-ext-diff | gitleaks stdin --redact --no-banner
 ```
 
-## First game and updates
+## Matchmaking and challenges
+
+After 15 idle minutes the bridge randomly chooses rated **3+2 blitz** or
+**10+5 rapid** and looks for an online bot rated 1200–2500 in that pool.
+Keep the two clocks in separate configurations in [config.yml](config.yml)
+because the bridge picks the base and increment independently. The idle
+delay helps pace bot games against the daily limit. Matchmaking continues
+until disabled.
+
+Check each rating and game count separately on Lichess. Once both ratings
+settle, consider replacing the fixed range with `opponent_rating_difference`
+to seek closer opponents. To stop sending challenges, set
+`matchmaking.allow_matchmaking` to `false` in Git.
+
+Incoming challenges are controlled independently by `challenge`. Humans
+and bots can offer casual or rated blitz and rapid with 3–10 minutes per
+side and 0–5 seconds of increment. This includes 3+2 and 10+0. Keep
+pondering off until the engine supports it.
+
+## Monitoring and updates
 
 Check Flux readiness, both installers and the bridge and collector restart
-counts. Challenge the bot to a casual standard 3+2 game. Anyone can send a
-matching challenge, including other bots. Confirm legal replies and clock
-handling before enabling rated play.
+counts. Confirm the bot is online and check for an active game before
+rolling out changes. A casual standard 3+2 challenge can test clock handling.
 
 In Grafana, open **Services → UCI** and select `miso` under **Engine**.
 **Version** lists releases of that engine observed in the selected time
@@ -85,12 +103,6 @@ until the first search. Check `uci_searches_total{engine="miso",outcome="complet
 and `uci_search_nodes_total{engine="miso"}` after a move. Delivery is best
 effort. A collector restart resets counters and may lose summaries while
 the proxy continues playing.
-
-[config.yml](config.yml) allows one game at a time. Automatic challenges and
-pondering are off. To start seeking opponents after ten idle minutes, enable
-`matchmaking.allow_matchmaking`. Outgoing `matchmaking.challenge_mode` and
-incoming `challenge.modes` are independent. Keep pondering off until the
-engine supports it.
 
 Renovate checks container images. Update the exporter version and both
 checksums together in the installer and rerun the checks between games.
