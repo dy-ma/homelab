@@ -1,8 +1,8 @@
 # Miso on Lichess
 
-This application is staged outside [the active apps list](../kustomization.yaml).
-Building this directory renders a Deployment with a pending engine reference
-and a required Secret reference. Do not apply it directly.
+Flux manages one bridge through [the apps layer](../kustomization.yaml) and
+decrypts the bot credential in the cluster. Keep only one bridge connected
+to the account. The bot accepts casual standard 3+2 challenges.
 
 The bridge launches [uci-exporter](https://github.com/dy-ma/uci-exporter)
 in proxy mode for each game. It removes `LICHESS_BOT_TOKEN` from the
@@ -16,15 +16,14 @@ Linux amd64 or arm64 binary against a pinned SHA-256. An unavailable or
 mismatched download blocks startup. No Service, Ingress, Kubernetes API
 permissions or persistent storage is required.
 
-## Before enabling
+## Release and credential checks
 
-1. Wait for a release of [Miso](https://github.com/paroxysmic/miso) with
-   working move history, search and clock handling. Check anonymous pull
-   access and inspect the release with
+1. Check anonymous pull access and inspect the [Miso release](https://github.com/paroxysmic/miso/releases) with
    `docker buildx imagetools inspect ghcr.io/paroxysmic/miso:<version>`.
-   Replace `pending-release` in [deployment.yaml](deployment.yaml) with the
-   release tag and multi-platform index digest, in the form
-   `<version>@sha256:<digest>`. Check the index includes the worker architecture.
+   Pin the image tag and multi-platform index digest in [deployment.yaml](deployment.yaml)
+   as `<version>@sha256:<digest>`. Verify both worker architectures. Update
+   `--version` in [config.yml](config.yml) to match the original UCI release
+   tag in the same change. For example, image tag `1` corresponds to `v1`.
 2. From the repository root, run `kubernetes/apps/miso/check-engine.sh`.
    For a local build, pass an image name as the first argument. Docker
    pulls missing images and the installer downloads the exporter. With
@@ -38,12 +37,10 @@ permissions or persistent storage is required.
    Prepare a v1 Secret named `miso-credentials` in namespace `miso` with a
    single `stringData.token` field **outside Git**. Follow the
    [SOPS runbook](../../../docs/runbooks/cluster-secrets.md) to encrypt and
-   verify it as `kubernetes/apps/miso/credentials.sops.yaml`. Only add the
-   verified ciphertext to [this resource list](kustomization.yaml).
-4. Confirm the monitoring stack and PodMonitor CRD are ready. Stop any
-   other bridge using that account. Add `- miso` under `resources`
-   in [the parent list](../kustomization.yaml) in the activation change.
-   Run the checks below before merging to main. Flux will start the bot.
+   verify it at an unused path before replacing the encrypted
+   `kubernetes/apps/miso/credentials.sops.yaml` during rotation.
+4. Confirm the monitoring stack and PodMonitor CRD are ready. Run the
+   checks below before merging to main. Flux will reconcile the bot.
 
 ```sh
 kubectl kustomize kubernetes/apps/miso >/dev/null

@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: miso
 resources:
   - namespace.yaml
-  # Add credentials.sops.yaml here before enabling this app.
+  - credentials.sops.yaml
   - deployment.yaml
   - pod-monitor.yaml
 configMapGenerator:

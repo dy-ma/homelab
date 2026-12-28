@@ -19,9 +19,8 @@ identity goes into the cluster.
 
 ## Miso
 
-The [Miso runbook](apps/miso/) covers engine checks, UCI search metrics,
-the Lichess bot credential and activation. The app and its PodMonitor stay
-outside the active Flux resource list until the release and account are ready.
+The [Miso runbook](apps/miso/) covers the Lichess bridge, engine releases,
+UCI search metrics, credential rotation and how to pause the bot.
 
 ## Rockchip NPU
 
