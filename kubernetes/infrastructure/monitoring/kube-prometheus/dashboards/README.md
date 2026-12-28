@@ -15,6 +15,10 @@ ingress replicas and omit selectors for other clusters.
 - [Blocky](blocky.json) reports reachable replicas and filtering status.
   It shows the largest entry count per list across replicas and aggregates
   response counts without client labels. Traffic panels need client queries.
+- [Miso Engine Performance](miso.json) combines UCI search summaries with
+  kubelet and kube-state-metrics data. The bridge container includes the
+  engine and proxy. The collector runs as a restartable init container.
+  Keep the engine version label aligned with the [Miso release](../../../../apps/miso/).
 - [Traefik Kubernetes](https://github.com/traefik/traefik/blob/v3.6.0/contrib/grafana/traefik-kubernetes.json)
   is adapted under the [MIT license](LICENSE-Traefik). The reduced view
   focuses on traffic, errors and latency.
