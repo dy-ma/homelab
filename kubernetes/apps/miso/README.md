@@ -59,7 +59,19 @@ git diff --cached --no-ext-diff | gitleaks stdin --redact --no-banner
 Check Flux readiness, both installers and the bridge and collector restart
 counts. Challenge the bot to a casual standard 3+2 game. Anyone can send a
 matching challenge, including other bots. Confirm legal replies and clock
-handling before enabling rated play. Watch CPU and memory in Grafana.
+handling before enabling rated play.
+
+In Grafana, open **Services → Miso Engine Performance**. The top row shows
+the current scrape status, collector totals and pod restarts. Zoom in on a
+game to see rolling search averages and container resource use. Searches
+from all games share a version label. Idle periods leave gaps in the
+averages, and each point can include several moves.
+
+To compare releases, choose a time range with searches from both versions.
+The comparison uses counter increases between scrapes, so the first search
+before a new series is scraped can be missed. Nodes per second uses the
+engine's reported time. Observed thinking time includes the whole search
+through the proxy, including work after the last reported depth.
 
 The [PodMonitor](pod-monitor.yaml) scrapes the pod on port 9090 using the
 stack's `no-auth` scrape class. In Prometheus, check

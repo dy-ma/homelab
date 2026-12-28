@@ -9,6 +9,7 @@ configMapGenerator:
       - cert-manager.json
       - flux.json
       - metallb.json
+      - miso.json
       - traefik.json
       - trivy.json
 generatorOptions:
