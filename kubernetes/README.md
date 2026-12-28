@@ -429,8 +429,8 @@ changes and Alertmanager silences are ephemeral. Only Grafana has an
 ingress at `grafana.${LAB_DOMAIN}`.
 
 The [Services folder](infrastructure/monitoring/kube-prometheus/dashboards/)
-groups Traefik, Flux, cert-manager, MetalLB, Authelia, Blocky, Miso and Trivy. PodMonitors use
-internal ports. No metrics ingress is needed. The Flux readiness collector
+groups Traefik, Flux, cert-manager, MetalLB, Authelia, Blocky, UCI and Trivy.
+PodMonitors use internal ports. No metrics ingress is needed. The Flux readiness collector
 lists and watches CustomResourceDefinitions and three Flux resource kinds.
 Temporary dependency waits during reconciliation are normal.
 

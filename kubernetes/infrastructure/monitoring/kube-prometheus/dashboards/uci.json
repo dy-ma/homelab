@@ -1,7 +1,7 @@
 {
-  "uid": "service-miso",
-  "title": "Miso Engine Performance",
-  "description": "Live exporter health and counters, search behavior by engine version, and container resource use. Search data is aggregated across games. Idle periods leave gaps in the search averages.",
+  "uid": "service-uci",
+  "title": "UCI",
+  "description": "Search performance for the selected UCI engine and versions. The exporter and resource panels monitor the Miso deployment independently of the search filters.",
   "tags": [
     "homelab-services"
   ],
@@ -25,10 +25,86 @@
       ]
     }
   ],
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "engine",
+        "label": "Engine",
+        "description": "Engine reporting searches in the dashboard time range.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(uci_searches_total, engine)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(uci_searches_total, engine)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "options": [],
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false,
+        "current": {
+          "text": "miso",
+          "value": "miso"
+        }
+      },
+      {
+        "type": "query",
+        "name": "version",
+        "label": "Version",
+        "description": "Compare one or more releases of the selected engine.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(uci_searches_total{engine=\"$engine\"}, version)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(uci_searches_total{engine=\"$engine\"}, version)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "sort": 3,
+        "options": [],
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "allowCustomValue": false,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "type": "interval",
+        "name": "window",
+        "label": "Aggregation window",
+        "description": "Rolling window for search averages, activity and CPU rates. Auto uses at least two minutes. A one-minute window can have gaps after a missed scrape.",
+        "query": "1m,2m,5m,15m",
+        "auto": true,
+        "auto_count": 120,
+        "auto_min": "2m",
+        "current": {
+          "text": "Auto",
+          "value": "$__auto"
+        },
+        "options": []
+      }
+    ]
+  },
   "panels": [
     {
       "id": 1,
-      "title": "Exporter",
+      "title": "Miso · Exporter",
       "description": "Green means Prometheus can scrape the UCI collector. Check Lichess separately for bot connectivity.",
       "type": "stat",
       "gridPos": {
@@ -136,7 +212,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (uci_searches_total{namespace=\"miso\",engine=\"miso\",mode=\"normal\",outcome=\"completed\"})",
+          "expr": "sum by (version) (uci_searches_total{engine=\"$engine\",version=~\"$version\",mode=\"normal\",outcome=\"completed\"})",
           "legendFormat": "{{version}}",
           "instant": true,
           "range": false
@@ -146,7 +222,7 @@
     {
       "id": 3,
       "title": "Nodes searched",
-      "description": "Sum of the last node count reported for each completed search since the collector started.",
+      "description": "Sum of the last node count reported for each completed search since the collector started. Totals combine the selected versions.",
       "type": "stat",
       "gridPos": {
         "x": 9,
@@ -185,7 +261,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(uci_search_nodes_total{namespace=\"miso\",engine=\"miso\"})",
+          "expr": "sum(uci_search_nodes_total{engine=\"$engine\",version=~\"$version\"})",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -195,7 +271,7 @@
     {
       "id": 4,
       "title": "Dropped summaries",
-      "description": "Known losses the proxy reported since collector startup. Delivery is best effort and silent losses are possible.",
+      "description": "Known losses the proxy reported since collector startup. Delivery is best effort and silent losses are possible. Totals combine the selected versions.",
       "type": "stat",
       "gridPos": {
         "x": 14,
@@ -246,7 +322,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(uci_telemetry_dropped_total{namespace=\"miso\",engine=\"miso\"})",
+          "expr": "sum(uci_telemetry_dropped_total{engine=\"$engine\",version=~\"$version\"})",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -255,7 +331,7 @@
     },
     {
       "id": 5,
-      "title": "Container restarts",
+      "title": "Miso · Container restarts",
       "description": "Restarts of the bridge and collector in the current pod. The collector runs as a restartable init container.",
       "type": "stat",
       "gridPos": {
@@ -361,7 +437,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_depth_sum{namespace=\"miso\",engine=\"miso\"}[$__rate_interval])) / (sum by (version) (increase(uci_search_depth_count{namespace=\"miso\",engine=\"miso\"}[$__rate_interval])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_depth_sum{engine=\"$engine\",version=~\"$version\"}[$window])) / (sum by (version) (increase(uci_search_depth_count{engine=\"$engine\",version=~\"$version\"}[$window])) > 0)",
           "legendFormat": "{{version}}",
           "instant": false,
           "range": true,
@@ -416,7 +492,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_nodes_total{namespace=\"miso\",engine=\"miso\"}[$__rate_interval])) / (sum by (version) (increase(uci_search_reported_duration_seconds_sum{namespace=\"miso\",engine=\"miso\"}[$__rate_interval])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_nodes_total{engine=\"$engine\",version=~\"$version\"}[$window])) / (sum by (version) (increase(uci_search_reported_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$window])) > 0)",
           "legendFormat": "{{version}}",
           "instant": false,
           "range": true,
@@ -471,7 +547,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_duration_seconds_sum{namespace=\"miso\",engine=\"miso\"}[$__rate_interval])) / (sum by (version) (increase(uci_search_duration_seconds_count{namespace=\"miso\",engine=\"miso\"}[$__rate_interval])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$window])) / (sum by (version) (increase(uci_search_duration_seconds_count{engine=\"$engine\",version=~\"$version\"}[$window])) > 0)",
           "legendFormat": "Observed · {{version}}",
           "instant": false,
           "range": true,
@@ -479,7 +555,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (version) (increase(uci_search_reported_duration_seconds_sum{namespace=\"miso\",engine=\"miso\"}[$__rate_interval])) / (sum by (version) (increase(uci_search_reported_duration_seconds_count{namespace=\"miso\",engine=\"miso\"}[$__rate_interval])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_reported_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$window])) / (sum by (version) (increase(uci_search_reported_duration_seconds_count{engine=\"$engine\",version=~\"$version\"}[$window])) > 0)",
           "legendFormat": "Reported · {{version}}",
           "instant": false,
           "range": true,
@@ -534,7 +610,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "60 * sum by (version, outcome) (rate(uci_searches_total{namespace=\"miso\",engine=\"miso\",mode=\"normal\"}[$__rate_interval]))",
+          "expr": "60 * sum by (version, outcome) (rate(uci_searches_total{engine=\"$engine\",version=~\"$version\",mode=\"normal\"}[$window]))",
           "legendFormat": "{{outcome}} · {{version}}",
           "instant": false,
           "range": true,
@@ -584,7 +660,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_depth_sum{namespace=\"miso\",engine=\"miso\"}[$__range])) / (sum by (version) (increase(uci_search_depth_count{namespace=\"miso\",engine=\"miso\"}[$__range])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_depth_sum{engine=\"$engine\",version=~\"$version\"}[$__range])) / (sum by (version) (increase(uci_search_depth_count{engine=\"$engine\",version=~\"$version\"}[$__range])) > 0)",
           "legendFormat": "{{version}}",
           "instant": true,
           "range": false
@@ -633,7 +709,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_duration_seconds_sum{namespace=\"miso\",engine=\"miso\"}[$__range])) / (sum by (version) (increase(uci_search_duration_seconds_count{namespace=\"miso\",engine=\"miso\"}[$__range])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$__range])) / (sum by (version) (increase(uci_search_duration_seconds_count{engine=\"$engine\",version=~\"$version\"}[$__range])) > 0)",
           "legendFormat": "{{version}}",
           "instant": true,
           "range": false
@@ -682,7 +758,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (version) (increase(uci_search_nodes_total{namespace=\"miso\",engine=\"miso\"}[$__range])) / (sum by (version) (increase(uci_search_reported_duration_seconds_sum{namespace=\"miso\",engine=\"miso\"}[$__range])) > 0)",
+          "expr": "sum by (version) (increase(uci_search_nodes_total{engine=\"$engine\",version=~\"$version\"}[$__range])) / (sum by (version) (increase(uci_search_reported_duration_seconds_sum{engine=\"$engine\",version=~\"$version\"}[$__range])) > 0)",
           "legendFormat": "{{version}}",
           "instant": true,
           "range": false
@@ -691,7 +767,7 @@
     },
     {
       "id": 13,
-      "title": "CPU usage",
+      "title": "Miso · CPU usage",
       "description": "Average CPU cores used per container. The bridge includes the Miso engine and UCI proxy. The dashed line is its CPU limit.",
       "type": "timeseries",
       "gridPos": {
@@ -770,7 +846,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (container) (rate(container_cpu_usage_seconds_total{namespace=\"miso\",job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",container=~\"lichess-bot|uci-exporter\"}[$__rate_interval]))",
+          "expr": "sum by (container) (rate(container_cpu_usage_seconds_total{namespace=\"miso\",job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",container=~\"lichess-bot|uci-exporter\"}[$window]))",
           "legendFormat": "{{container}}",
           "instant": false,
           "range": true,
@@ -787,7 +863,7 @@
     },
     {
       "id": 14,
-      "title": "CPU throttling",
+      "title": "Miso · CPU throttling",
       "description": "Percentage of active CPU quota periods in which a container was throttled. This does not measure time lost.",
       "type": "timeseries",
       "gridPos": {
@@ -832,7 +908,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (container) (rate(container_cpu_cfs_throttled_periods_total{namespace=\"miso\",job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",container=~\"lichess-bot|uci-exporter\"}[$__rate_interval])) / (sum by (container) (rate(container_cpu_cfs_periods_total{namespace=\"miso\",job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",container=~\"lichess-bot|uci-exporter\"}[$__rate_interval])) > 0)",
+          "expr": "sum by (container) (rate(container_cpu_cfs_throttled_periods_total{namespace=\"miso\",job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",container=~\"lichess-bot|uci-exporter\"}[$window])) / (sum by (container) (rate(container_cpu_cfs_periods_total{namespace=\"miso\",job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",container=~\"lichess-bot|uci-exporter\"}[$window])) > 0)",
           "legendFormat": "{{container}}",
           "instant": false,
           "range": true,
@@ -842,7 +918,7 @@
     },
     {
       "id": 15,
-      "title": "Memory working set",
+      "title": "Miso · Memory working set",
       "description": "Memory working set per container. The bridge includes Miso and the proxy. The dashed line is the bridge memory limit.",
       "type": "timeseries",
       "gridPos": {
