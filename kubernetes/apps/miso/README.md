@@ -61,14 +61,19 @@ counts. Challenge the bot to a casual standard 3+2 game. Anyone can send a
 matching challenge, including other bots. Confirm legal replies and clock
 handling before enabling rated play.
 
-In Grafana, open **Services → Miso Engine Performance**. The top row shows
-the current scrape status, collector totals and pod restarts. Zoom in on a
-game to see rolling search averages and container resource use. Searches
-from all games share a version label. Idle periods leave gaps in the
-averages, and each point can include several moves.
+In Grafana, open **Services → UCI** and select `miso` under **Engine**.
+**Version** lists releases of that engine observed in the selected time
+range. Choose one or more releases or leave **All** selected. The panels
+labeled Miso always show the deployment's health and resource use.
+
+**Aggregation window** controls rolling search averages, activity and CPU
+rates. **Auto** scales with the time range and uses at least two minutes.
+The one-minute option can show gaps if a scrape is missed. Each point can
+include several moves. The top counters reset with the collector.
 
 To compare releases, choose a time range with searches from both versions.
-The comparison uses counter increases between scrapes, so the first search
+The comparison uses the full time range regardless of the aggregation
+window. It uses counter increases between scrapes, so the first search
 before a new series is scraped can be missed. Nodes per second uses the
 engine's reported time. Observed thinking time includes the whole search
 through the proxy, including work after the last reported depth.

@@ -9,9 +9,9 @@ configMapGenerator:
       - cert-manager.json
       - flux.json
       - metallb.json
-      - miso.json
       - traefik.json
       - trivy.json
+      - uci.json
 generatorOptions:
   # The Grafana sidecar watches changes in place. Flux pruning is disabled.
   disableNameSuffixHash: true
