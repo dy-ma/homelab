@@ -17,6 +17,11 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      # Resolve GitHub and Lichess before trying cluster search suffixes.
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
       terminationGracePeriodSeconds: 480
       securityContext:
         runAsNonRoot: true

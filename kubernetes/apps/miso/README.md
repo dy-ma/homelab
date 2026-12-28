@@ -16,6 +16,10 @@ Linux amd64 or arm64 binary against a pinned SHA-256. An unavailable or
 mismatched download blocks startup. No Service, Ingress, Kubernetes API
 permissions or persistent storage is required.
 
+Keep `ndots: 1` on the pod so the installer and bridge resolve GitHub and
+Lichess directly. If the installer reports a bad address, check the pod's
+DNS options and external name resolution before changing the image pins.
+
 ## Release and credential checks
 
 1. Check anonymous pull access and inspect the [Miso release](https://github.com/paroxysmic/miso/releases) with
