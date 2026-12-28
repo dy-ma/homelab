@@ -10,6 +10,14 @@ environment before running the proxy and Miso. The proxy sends search
 summaries through a Unix socket to a collector sidecar that stays up
 across games. Both use the same executable on a read-only mount.
 
+The [bridge entry point](miso_bridge.py) wraps lichess-bot's engine factory
+in each worker. It reads the game's speed and starting clock before the
+first move. It passes them to the proxy as `--game-type` and
+`--time-control`. They stay fixed for the life of that proxy. Keep both
+proxy and collector on the same binary. The v0.2.0 socket format is
+incompatible with v0.1.0. Avoid game IDs, opponent names and changing
+clock readings in labels.
+
 On each new pod, init containers copy Miso and download the exporter from
 GitHub Releases. The [installer](install-exporter.sh) checks the unsigned
 Linux amd64 or arm64 binary against a pinned SHA-256. An unavailable or
@@ -32,7 +40,9 @@ DNS options and external name resolution before changing the image pins.
    For a local build, pass an image name as the first argument. Docker
    pulls missing images and the installer downloads the exporter. With
    external networking disabled and a temporary test token, the bridge
-   plays four plies through the proxy and the test checks `/metrics`.
+   plays four plies each for two blitz clocks, rapid and correspondence.
+   The test checks for separate counters on `/metrics`. Rerun it on bridge
+   upgrades because the entry point uses the Python engine factory.
    Also verify a full 3+2 game locally with move history and both clocks.
    The [exporter benchmarks](https://github.com/dy-ma/uci-exporter/blob/v0.1.0/docs/release-validation.md)
    found increased latency under CPU throttling. Keep CPU headroom for
@@ -98,8 +108,23 @@ repository root to test the collector offline.
 
 For engine searches, select `miso` under **Engine**.
 **Version** lists releases of that engine observed in the selected time
-range. Choose one or more releases or leave **All** selected. The panels
-for account status, games, ratings and container health ignore both filters.
+range. Choose one or more releases or leave **All** selected.
+**Game type** selects one or more Lichess speeds. **Time control** lists
+the starting clocks for those speeds. For example, select **blitz** to
+compare all blitz games or add **3+2** for three minutes plus two seconds
+per move. A base that isn't a whole minute uses seconds, such as `90s+2`.
+Correspondence and unlimited games appear under **correspondence** with
+`no-clock`. Both filters default to **All**, which includes historical
+searches without these labels. Selecting a specific type or clock excludes
+those older searches. Account and container panels ignore search filters.
+
+**Mean clock at search start** compares the time left for the engine and
+its opponent, as sent by the bridge. **Searches with 10 s or less** shows
+the fraction of completed clocked searches that started with at most
+ten seconds on the moving side's clock. Both panels use rolling windows.
+They cannot reconstruct individual moves. A fixed `movetime` request
+appears as **Requested** on the thinking time panel. If the bridge
+supplies only a move budget, that search contributes no clock sample.
 
 **Aggregation window** controls rolling search averages, activity and CPU
 rates. **Auto** scales with the time range and uses at least two minutes.
@@ -116,10 +141,10 @@ through the proxy, including work after the last reported depth.
 The [PodMonitor](pod-monitor.yaml) scrapes the pod on port 9090 using the
 stack's `no-auth` scrape class. In Prometheus, check
 `up{namespace="miso",endpoint="uci-metrics"}` is 1. The endpoint is empty
-until the first search. Check `uci_searches_total{engine="miso",outcome="completed"}`
-and `uci_search_nodes_total{engine="miso"}` after a move. Delivery is best
-effort. A collector restart resets counters and may lose summaries while
-the proxy continues playing.
+until the first search. After a move, verify the labels with
+`sum by (engine, version, game_type, time_control) (uci_searches_total{namespace="miso",outcome="completed"})`.
+Delivery is best effort. A collector restart resets counters and may lose
+summaries while the proxy continues playing.
 
 Renovate checks container images. Update the exporter version and both
 checksums together in the installer and rerun the checks between games.
