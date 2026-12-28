@@ -17,6 +17,11 @@ Use the [SOPS runbook](../docs/runbooks/cluster-secrets.md) for encrypted
 Kubernetes Secrets. Keep both private keys out of Git. Only the Kubernetes
 identity goes into the cluster.
 
+## Miso
+
+The [Miso runbook](apps/miso/) covers the Lichess bridge, engine releases,
+UCI search metrics, credential rotation and how to pause the bot.
+
 ## Rockchip NPU
 
 The [device plugin](infrastructure/rockchip-npu/daemonset.yaml) runs on

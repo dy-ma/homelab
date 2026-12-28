@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: miso
+  namespace: miso
+  labels:
+    release: monitoring
+spec:
+  scrapeClass: no-auth
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: miso
+  podMetricsEndpoints:
+    - port: uci-metrics
