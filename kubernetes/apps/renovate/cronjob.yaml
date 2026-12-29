@@ -33,7 +33,7 @@ spec:
                 value: "1"
           initContainers:
             - name: github-token
-              image: ghcr.io/renovatebot/renovate:45.56.4@sha256:0e9dfdb02801fad78ece5428d79473af4e816fa5c5c3efff22edd5a0a2d45564
+              image: ghcr.io/renovatebot/renovate:45.57.3@sha256:d45927a3c39596a607d78a758bbf3aaa65689d1e7f9da6dd7782e3361c320cf9
               command: ["node", "/config/github-token.cjs"]
               envFrom:
                 - configMapRef:
@@ -61,7 +61,7 @@ spec:
                   readOnly: true
           containers:
             - name: renovate
-              image: ghcr.io/renovatebot/renovate:45.56.4@sha256:0e9dfdb02801fad78ece5428d79473af4e816fa5c5c3efff22edd5a0a2d45564
+              image: ghcr.io/renovatebot/renovate:45.57.3@sha256:d45927a3c39596a607d78a758bbf3aaa65689d1e7f9da6dd7782e3361c320cf9
               command: ["renovate"]
               envFrom:
                 - configMapRef:
