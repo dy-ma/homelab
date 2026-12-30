@@ -1,7 +1,7 @@
 {
   "uid": "service-uci",
   "title": "UCI",
-  "description": "Miso’s Lichess status, games and ratings, followed by engine search performance and container health. Engine, version, game type and time control filters apply to searches.",
+  "description": "Lichess status, games and ratings for the selected engine, followed by search performance and Miso container health. Version, game type and time control apply to searches.",
   "tags": [
     "homelab-services"
   ],
@@ -23,6 +23,15 @@
       "tags": [
         "homelab-services"
       ]
+    },
+    {
+      "type": "link",
+      "title": "Lichess · $lichess_account",
+      "icon": "external link",
+      "url": "https://lichess.org/@/$lichess_account",
+      "targetBlank": true,
+      "includeVars": false,
+      "keepTime": false
     }
   ],
   "templating": {
@@ -31,15 +40,15 @@
         "type": "query",
         "name": "engine",
         "label": "Engine",
-        "description": "Engine reporting searches in the dashboard time range.",
+        "description": "Engine with searches or a monitored Lichess account in the dashboard time range.",
         "datasource": {
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(uci_searches_total, engine)",
+        "definition": "label_values({__name__=~\"uci_searches_total|lichess_lookup_success\",engine!=\"\"}, engine)",
         "query": {
           "qryType": 1,
-          "query": "label_values(uci_searches_total, engine)",
+          "query": "label_values({__name__=~\"uci_searches_total|lichess_lookup_success\",engine!=\"\"}, engine)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
@@ -52,6 +61,29 @@
           "text": "miso",
           "value": "miso"
         }
+      },
+      {
+        "type": "query",
+        "name": "lichess_account",
+        "description": "Public Lichess username for the selected engine.",
+        "hide": 2,
+        "skipUrlSync": true,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(up{endpoint=\"lichess-metrics\",engine=\"$engine\"}, lichess_account)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(up{endpoint=\"lichess-metrics\",engine=\"$engine\"}, lichess_account)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "options": [],
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false,
+        "current": {}
       },
       {
         "type": "query",
@@ -166,8 +198,8 @@
   "panels": [
     {
       "id": 16,
-      "title": "Miso · Lichess",
-      "description": "Playing means Lichess reports an active game. Idle means online with no game. Unknown means the status check is unavailable. Click to open Miso on Lichess.",
+      "title": "$lichess_account · Lichess",
+      "description": "Playing means Lichess reports an active game. Idle means online with no game. Unknown means the status check is unavailable. Click the status to open the account on Lichess.",
       "type": "stat",
       "gridPos": {
         "x": 0,
@@ -213,8 +245,8 @@
           ],
           "links": [
             {
-              "title": "Open Miso on Lichess",
-              "url": "https://lichess.org/@/miso_bot",
+              "title": "Open $lichess_account on Lichess",
+              "url": "https://lichess.org/@/$lichess_account",
               "targetBlank": true
             }
           ]
@@ -236,7 +268,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(lichess_account_status{namespace=\"miso\"}) or vector(-1)",
+          "expr": "max(lichess_account_status{lichess_account=\"$lichess_account\"}) or vector(-1)",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -246,7 +278,7 @@
     {
       "id": 17,
       "title": "Games played",
-      "description": "Lifetime games reported by Lichess for Miso, including casual and rated games.",
+      "description": "Lifetime games reported by Lichess, including casual and rated games.",
       "type": "stat",
       "gridPos": {
         "x": 5,
@@ -285,7 +317,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(lichess_account_games{namespace=\"miso\"})",
+          "expr": "max(lichess_account_games{lichess_account=\"$lichess_account\"})",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -295,7 +327,7 @@
     {
       "id": 18,
       "title": "Rated games",
-      "description": "Lifetime rated games on the Miso account across all time controls.",
+      "description": "Lifetime rated games on the selected account across all time controls.",
       "type": "stat",
       "gridPos": {
         "x": 10,
@@ -334,7 +366,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(lichess_account_rated_games{namespace=\"miso\"})",
+          "expr": "max(lichess_account_rated_games{lichess_account=\"$lichess_account\"})",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -344,7 +376,7 @@
     {
       "id": 19,
       "title": "Blitz rating",
-      "description": "Miso’s current Lichess blitz rating. A question mark indicates a provisional rating. Unrated means zero rated games in this pool.",
+      "description": "Current Lichess blitz rating. A question mark indicates a provisional rating. Unrated means zero rated games in this pool.",
       "type": "stat",
       "gridPos": {
         "x": 14,
@@ -407,7 +439,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (standing) (lichess_rating{namespace=\"miso\",pool=\"blitz\"}) or (max(lichess_pool_games{namespace=\"miso\",pool=\"blitz\"}) == 0)",
+          "expr": "max by (standing) (lichess_rating{lichess_account=\"$lichess_account\",pool=\"blitz\"}) or (max(lichess_pool_games{lichess_account=\"$lichess_account\",pool=\"blitz\"}) == 0)",
           "legendFormat": "{{standing}}",
           "instant": true,
           "range": false
@@ -417,7 +449,7 @@
     {
       "id": 20,
       "title": "Rapid rating",
-      "description": "Miso’s current Lichess rapid rating. A question mark indicates a provisional rating. Unrated means zero rated games in this pool.",
+      "description": "Current Lichess rapid rating. A question mark indicates a provisional rating. Unrated means zero rated games in this pool.",
       "type": "stat",
       "gridPos": {
         "x": 19,
@@ -480,7 +512,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (standing) (lichess_rating{namespace=\"miso\",pool=\"rapid\"}) or (max(lichess_pool_games{namespace=\"miso\",pool=\"rapid\"}) == 0)",
+          "expr": "max by (standing) (lichess_rating{lichess_account=\"$lichess_account\",pool=\"rapid\"}) or (max(lichess_pool_games{lichess_account=\"$lichess_account\",pool=\"rapid\"}) == 0)",
           "legendFormat": "{{standing}}",
           "instant": true,
           "range": false

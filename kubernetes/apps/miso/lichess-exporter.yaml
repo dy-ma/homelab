@@ -13,6 +13,8 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: lichess-exporter
+        engine: miso
+        lichess_account: miso_bot
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -30,6 +32,11 @@ spec:
         - name: lichess-exporter
           image: docker.io/library/python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
           command: ["python", "-Bu", "/app/lichess_exporter.py"]
+          env:
+            - name: LICHESS_ACCOUNT
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['lichess_account']
           ports:
             - name: lichess-metrics
               containerPort: 9090
@@ -62,6 +69,7 @@ metadata:
     release: monitoring
 spec:
   scrapeClass: no-auth
+  podTargetLabels: [engine, lichess_account]
   selector:
     matchLabels:
       app.kubernetes.io/name: lichess-exporter

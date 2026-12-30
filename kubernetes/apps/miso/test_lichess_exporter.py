@@ -3,7 +3,8 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-import lichess_exporter as exporter
+with patch.dict("os.environ", LICHESS_ACCOUNT="test_bot"):
+    import lichess_exporter as exporter
 
 
 PROFILE = {
@@ -17,6 +18,14 @@ PROFILE = {
 
 
 class AccountMetrics(unittest.TestCase):
+    @patch.object(exporter.time, "sleep")
+    def test_configured_account(self, sleep):
+        with patch.object(exporter, "fetch", side_effect=[[{"id": "test_bot"}], PROFILE]) as fetch:
+            body, _ = exporter.collect()
+        self.assertEqual([call.args[0] for call in fetch.call_args_list],
+                         ["users/status?ids=test_bot", "user/test_bot"])
+        self.assertIn(b"lichess_account_status 0", body)
+
     def test_presence(self):
         for flags, expected in [
             ({}, 0),

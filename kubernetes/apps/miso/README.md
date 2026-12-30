@@ -89,8 +89,9 @@ Check Flux readiness, both installers and the bridge and collector restart
 counts. Confirm the bot is online and check for an active game before
 rolling out changes. A casual standard 3+2 challenge can test clock handling.
 
-In Grafana, open **Services → UCI**. The first row follows the Miso account
-across engine releases. Click **Miso · Lichess** to open the profile.
+In Grafana, open **Services → UCI**. The first row follows the selected
+engine's Lichess account across releases. Click **Lichess · miso_bot**
+beside **Services** or click the status value to open the profile in a new tab.
 **Playing** means an active game, **Idle** means online between games and
 **Offline** means Lichess reports the bot offline. **Unknown** means the
 lookup or scrape is unavailable. Game counts are lifetime totals across all
@@ -98,7 +99,11 @@ time controls. Blitz and rapid show **Unrated** until the first rated game
 in each pool. A question mark indicates a provisional rating.
 
 The [Lichess exporter](lichess-exporter.yaml) runs separately so it can
-observe a stopped bot. It reads the public status and profile APIs about
+observe a stopped bot. Set its pod label `engine` to the bridge's `--engine`
+value and `lichess_account` to the lowercase Lichess username. The exporter
+reads the username from that label. The PodMonitor copies both labels to
+Prometheus so Grafana can find the profile even when a lookup fails.
+The exporter reads the public status and profile APIs about
 every 30 seconds without a token. Allow about a minute for polling, scraping
 and dashboard refresh. Very short games can fall between polls. On HTTP 429
 the exporter waits 90 seconds. Check `up{namespace="miso",endpoint="lichess-metrics"}`
@@ -116,7 +121,8 @@ per move. A base that isn't a whole minute uses seconds, such as `90s+2`.
 Correspondence and unlimited games appear under **correspondence** with
 `no-clock`. Both filters default to **All**, which includes historical
 searches without these labels. Selecting a specific type or clock excludes
-those older searches. Account and container panels ignore search filters.
+those older searches. Version, game type and clock do not filter account
+stats. Container panels always show the Miso deployment.
 
 **Mean clock at search start** compares the time left for the engine and
 its opponent, as sent by the bridge. **Searches with 10 s or less** shows

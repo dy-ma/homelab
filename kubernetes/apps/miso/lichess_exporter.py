@@ -1,6 +1,7 @@
-"""Expose public Miso account stats independently of the chess engine."""
+"""Expose public Lichess account stats independently of the chess engine."""
 
 import json
+import os
 import time
 from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -8,7 +9,7 @@ from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-ACCOUNT = "miso_bot"
+ACCOUNT = os.environ["LICHESS_ACCOUNT"]
 
 
 def fetch(path):
