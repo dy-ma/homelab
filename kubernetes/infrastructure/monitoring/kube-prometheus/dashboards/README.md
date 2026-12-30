@@ -15,15 +15,15 @@ ingress replicas and omit selectors for other clusters.
 - [Blocky](blocky.json) reports reachable replicas and filtering status.
   It shows the largest entry count per list across replicas and aggregates
   response counts without client labels. Traffic panels need client queries.
-- [UCI](uci.json) discovers engines and their versions from
-  `uci_searches_total`. Engine, Version, Game type and Time control filter
+- [UCI](uci.json) discovers engines from `uci_searches_total` and
+  `lichess_lookup_success`. Engine, Version, Game type and Time control filter
   search panels. The latter two default to **All** to include older series
   without these labels. See the [bridge guide](../../../../apps/miso/README.md)
   for the per-game labels.
-  The first row shows Miso's Lichess presence, lifetime games and blitz
-  and rapid ratings. The [account exporter](../../../../apps/miso/lichess-exporter.yaml)
-  polls public data independently of the bridge. Account and container
-  panels ignore search filters.
+  The profile link and first row follow the selected engine's Lichess account.
+  Grafana reads one `lichess_account` per engine from the [account exporter's](../../../../apps/miso/lichess-exporter.yaml)
+  Prometheus target labels. The exporter polls public data independently
+  of the bridge. Container panels stay scoped to Miso.
   The bridge container includes the engine and proxy. The collector runs
   as a restartable init container.
 - [Traefik Kubernetes](https://github.com/traefik/traefik/blob/v3.6.0/contrib/grafana/traefik-kubernetes.json)
