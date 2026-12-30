@@ -14,7 +14,7 @@ engine:
     - proxy
     - --socket=/run/uci/events.sock
     - --engine=miso
-    - --version=v1
+    - --version=v1.1
     - "--"
   working_dir: /tmp
   protocol: uci
