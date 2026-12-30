@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: install-engine
-          image: ghcr.io/paroxysmic/miso:1@sha256:7d9015dfee0ec62a2f52a50d022701660165f48ad8706303f86517a0ae2b2c58
+          image: ghcr.io/paroxysmic/miso:1.1@sha256:1ce9230ec48d0c451eaaf1b300419157e0cc5542abe68f017035f0145edff993
           command: ["cp", "/usr/local/bin/miso", "/engines/miso"]
           securityContext:
             allowPrivilegeEscalation: false
